@@ -1,0 +1,38 @@
+# Public booking (Phase 5)
+
+Anonymous visitors complete three journeys on the public site. All writes go through **security definer** RPCs granted to `anon`; they do not call staff-only RPCs.
+
+## Journeys
+
+| Route | RPCs | Outcome |
+|-------|------|---------|
+| `/book/salon` | `public_list_services`, `public_list_bookable_staff`, `public_book_salon_appointment` | `appointments` row + customer upsert |
+| `/book/reception` | `public_submit_reception_inquiry` | `event_inquiries` with status `inquiry` |
+| `/book/hotel` | `public_hotel_availability`, `public_book_hotel_stay` | `hotel_stays` + room pick (`FOR UPDATE SKIP LOCKED`) |
+
+## Safety
+
+- **Rate limit:** `public_assert_rate_limit` — max 15 log rows per email per hour (`public_booking_log`).
+- **Idempotency:** optional `p_idempotency_key` on booking RPCs; duplicates return `{ status: 'duplicate' }`.
+- **Published catalog only:** active `catalog_items` with `item_type = 'service'` for salon.
+- **Staff exposure:** bookable staff list returns `display_name` only; no internal calendar.
+- **Reception:** inquiries are not confirmed reservations until staff quote/confirm internally.
+
+## Deferred (owner approval)
+
+- PayMongo deposits (Edge Function + webhook idempotency).
+- Email/SMS notifications and delivery logs.
+- n8n / external automation API.
+
+## Operations checklist
+
+1. Apply migration `20251213210000_m20_public_booking.sql` on remote.
+2. Ensure salon branches have **service** catalog rows with `duration_minutes`.
+3. Ensure hotel has `room_types` and `hotel_rooms` with status `available`.
+4. Staff need active `memberships` on salon branches to appear as therapists.
+5. Verify anon calls from the public app (no staff session).
+
+## Frontend
+
+- Data layer: `src/public/data/publicBooking.ts`
+- Pages: `src/public/pages/SalonBookingPage.tsx`, `ReceptionBookingPage.tsx`, `HotelBookingPage.tsx`

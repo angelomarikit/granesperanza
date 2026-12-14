@@ -1,0 +1,240 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useMemo, useState } from 'react'
+
+import type { CalendarEvent } from '@/core/calendar/types'
+import { GoogleStyleCalendar } from '@/core/calendar/GoogleStyleCalendar'
+import { eachDateKeyUntil, manilaDateKey } from '@/core/calendar/utils'
+import {
+  bookHotelStay,
+  createHotelRoom,
+  createRoomType,
+  fetchHotelRooms,
+  fetchHotelStays,
+  fetchRoomTypes,
+} from '@/core/data/hotel'
+import { useActiveBranch } from '@/core/hooks/useActiveBranch'
+import { Button } from '@/core/ui/Button'
+import { DataTable, DataTableBody, DataTableHead } from '@/core/ui/DataTable'
+import { Input } from '@/core/ui/Input'
+import { PageHeader } from '@/core/ui/PageHeader'
+import { EmptyState, ErrorState, LoadingState } from '@/core/ui/PageStates'
+import { Select } from '@/core/ui/Select'
+import { useToast } from '@/core/ui/Toast'
+import { currentMonthBounds, formatManilaDate } from '@/lib/dates'
+
+function overlapsVisible(dateKey: string, from: string, to: string) {
+  return dateKey >= from && dateKey <= to
+}
+import { parseMajorToMinor } from '@/lib/money'
+
+export function HotelStaysPage() {
+  const { branch, loading: branchLoading } = useActiveBranch()
+  const queryClient = useQueryClient()
+  const { push } = useToast()
+
+  const [typeName, setTypeName] = useState('')
+  const [baseRate, setBaseRate] = useState('')
+  const [roomNumber, setRoomNumber] = useState('')
+  const [roomTypeId, setRoomTypeId] = useState('')
+  const [guestName, setGuestName] = useState('')
+  const [checkIn, setCheckIn] = useState('')
+  const [checkOut, setCheckOut] = useState('')
+  const [bookRoomId, setBookRoomId] = useState('')
+  const [range, setRange] = useState(currentMonthBounds)
+  const onRangeChange = useCallback((r: { from: string; to: string }) => {
+    setRange({ from: r.from, to: r.to })
+  }, [])
+
+  const typesQuery = useQuery({
+    queryKey: ['room-types', branch?.id],
+    queryFn: () => fetchRoomTypes(branch!.id),
+    enabled: Boolean(branch?.id),
+  })
+
+  const roomsQuery = useQuery({
+    queryKey: ['hotel-rooms', branch?.id],
+    queryFn: () => fetchHotelRooms(branch!.id),
+    enabled: Boolean(branch?.id),
+  })
+
+  const staysQuery = useQuery({
+    queryKey: ['hotel-stays', branch?.id],
+    queryFn: () => fetchHotelStays(branch!.id),
+    enabled: Boolean(branch?.id),
+  })
+
+  const addTypeMutation = useMutation({
+    mutationFn: async () => {
+      if (!branch) throw new Error('No workspace')
+      const minor = parseMajorToMinor(baseRate)
+      if (!typeName || minor == null) throw new Error('Type name and rate required')
+      const { error } = await createRoomType(branch, {
+        name: typeName,
+        baseRateMinor: minor,
+        maxGuests: 2,
+      })
+      if (error) throw new Error(error)
+    },
+    onSuccess: () => {
+      push('Room type added', 'success')
+      void queryClient.invalidateQueries({ queryKey: ['room-types', branch?.id] })
+    },
+    onError: (e: Error) => push(e.message, 'danger'),
+  })
+
+  const addRoomMutation = useMutation({
+    mutationFn: async () => {
+      if (!branch) throw new Error('No workspace')
+      if (!roomTypeId || !roomNumber) throw new Error('Select type and room number')
+      const { error } = await createHotelRoom(branch, {
+        roomTypeId,
+        roomNumber,
+      })
+      if (error) throw new Error(error)
+    },
+    onSuccess: () => {
+      push('Room added', 'success')
+      void queryClient.invalidateQueries({ queryKey: ['hotel-rooms', branch?.id] })
+    },
+    onError: (e: Error) => push(e.message, 'danger'),
+  })
+
+  const bookMutation = useMutation({
+    mutationFn: async () => {
+      if (!branch) throw new Error('No workspace')
+      if (!bookRoomId || !guestName || !checkIn || !checkOut) {
+        throw new Error('Fill guest, room, and dates')
+      }
+      const result = await bookHotelStay({
+        branchId: branch.id,
+        roomId: bookRoomId,
+        guestName,
+        checkIn,
+        checkOut,
+        confirm: true,
+      })
+      if (result.error) throw new Error(result.error)
+    },
+    onSuccess: () => {
+      push('Stay booked (confirmed)', 'success')
+      void queryClient.invalidateQueries({ queryKey: ['hotel-stays', branch?.id] })
+    },
+    onError: (e: Error) => push(e.message, 'danger'),
+  })
+
+  if (branchLoading) return <LoadingState />
+  if (!branch || branch.division !== 'hotel') {
+    return (
+      <EmptyState title="Hotel workspace required" description="Switch to Hotel Main." />
+    )
+  }
+
+  const types = typesQuery.data?.data ?? []
+  const rooms = roomsQuery.data?.data ?? []
+  const stays = staysQuery.data?.data ?? []
+
+  const calendarEvents = useMemo((): CalendarEvent[] => {
+    const out: CalendarEvent[] = []
+    for (const s of stays) {
+      for (const night of eachDateKeyUntil(s.check_in, s.check_out)) {
+        if (!overlapsVisible(night, range.from, range.to)) continue
+        out.push({
+          id: `${s.id}-${night}`,
+          date: night,
+          title: s.guest_name,
+          subtitle: `Stay · ${s.status.replace(/_/g, ' ')}`,
+          color: s.status === 'checked_in' ? 'teal' : s.status === 'cancelled' ? 'coral' : 'blue',
+          description: `Check-in ${s.check_in} · Check-out ${s.check_out}`,
+        })
+      }
+    }
+    return out
+  }, [stays, range.from, range.to])
+
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        title="Rooms & stays"
+        description="Confirmed stays cannot overlap on the same room (Postgres exclusion constraint)."
+      />
+
+      <GoogleStyleCalendar
+        events={calendarEvents}
+        loading={staysQuery.isLoading}
+        onRangeChange={onRangeChange}
+        initialFocusDate={manilaDateKey(new Date())}
+      />
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="space-y-3 rounded-xl border bg-white p-6">
+          <h2 className="text-sm font-semibold uppercase text-slate-600">Room type</h2>
+          <Input label="Name" name="typeName" value={typeName} onChange={(e) => setTypeName(e.target.value)} />
+          <Input label="Base rate PHP" name="baseRate" value={baseRate} onChange={(e) => setBaseRate(e.target.value)} />
+          <Button type="button" onClick={() => addTypeMutation.mutate()}>Add type</Button>
+        </section>
+        <section className="space-y-3 rounded-xl border bg-white p-6">
+          <h2 className="text-sm font-semibold uppercase text-slate-600">Physical room</h2>
+          <Select
+            label="Type"
+            name="roomTypeId"
+            value={roomTypeId}
+            onChange={(e) => setRoomTypeId(e.target.value)}
+            options={[
+              { value: '', label: 'Select…' },
+              ...types.map((t) => ({ value: t.id, label: t.name })),
+            ]}
+          />
+          <Input label="Room number" name="roomNumber" value={roomNumber} onChange={(e) => setRoomNumber(e.target.value)} />
+          <Button type="button" onClick={() => addRoomMutation.mutate()}>Add room</Button>
+        </section>
+      </div>
+
+      <section className="max-w-xl space-y-3 rounded-xl border bg-white p-6">
+        <h2 className="text-sm font-semibold uppercase text-slate-600">Book stay</h2>
+        <Select
+          label="Room"
+          name="bookRoomId"
+          value={bookRoomId}
+          onChange={(e) => setBookRoomId(e.target.value)}
+          options={[
+            { value: '', label: 'Select room…' },
+            ...rooms.map((r) => ({ value: r.id, label: r.room_number })),
+          ]}
+        />
+        <Input label="Guest name" name="guestName" value={guestName} onChange={(e) => setGuestName(e.target.value)} />
+        <Input label="Check-in" name="checkIn" type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+        <Input label="Check-out" name="checkOut" type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
+        <Button type="button" disabled={bookMutation.isPending} onClick={() => bookMutation.mutate()}>
+          Confirm booking
+        </Button>
+      </section>
+
+      {staysQuery.isLoading ? (
+        <LoadingState />
+      ) : staysQuery.data?.error ? (
+        <ErrorState message={staysQuery.data.error} />
+      ) : (
+        <DataTable>
+          <DataTableHead>
+            <tr>
+              <th className="px-4 py-3">Guest</th>
+              <th className="px-4 py-3">Check-in</th>
+              <th className="px-4 py-3">Check-out</th>
+              <th className="px-4 py-3">Status</th>
+            </tr>
+          </DataTableHead>
+          <DataTableBody>
+            {stays.map((s) => (
+              <tr key={s.id}>
+                <td className="px-4 py-3">{s.guest_name}</td>
+                <td className="px-4 py-3">{formatManilaDate(s.check_in)}</td>
+                <td className="px-4 py-3">{formatManilaDate(s.check_out)}</td>
+                <td className="px-4 py-3">{s.status}</td>
+              </tr>
+            ))}
+          </DataTableBody>
+        </DataTable>
+      )}
+    </div>
+  )
+}

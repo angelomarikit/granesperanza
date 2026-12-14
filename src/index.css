@@ -1,0 +1,164 @@
+@import 'tailwindcss';
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --sidebar-width: 15rem;
+    --sidebar-width-collapsed: 4.25rem;
+    --content-padding: 1.5rem;
+    --radius-control: 10px;
+
+    --color-olive: #65734d;
+    --color-olive-muted: #556442;
+    --color-espresso: #29241f;
+    --color-champagne: #b69b72;
+    --color-champagne-muted: #9d8460;
+    --color-ivory: #f7f6f2;
+    --color-white: #ffffff;
+    --color-border: #e4e2dd;
+
+    --color-surface: var(--color-ivory);
+    --color-surface-elevated: var(--color-white);
+    --color-border: #e4e2dd;
+    --color-text: var(--color-espresso);
+    --color-text-muted: #5c5349;
+    --color-primary: var(--color-olive);
+    --color-primary-muted: var(--color-olive-muted);
+    --color-primary-foreground: #ffffff;
+    --color-danger: #9f3d3d;
+    --color-success: #3d6b4f;
+    --color-warning: #9a6b2e;
+
+    --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    font-family: var(--font-sans);
+  }
+
+  [data-theme='public'] {
+    color-scheme: light;
+    --color-primary: var(--color-champagne);
+    --color-primary-muted: var(--color-champagne-muted);
+    --color-primary-foreground: var(--color-espresso);
+    --public-accent: var(--color-champagne);
+    --public-accent-muted: var(--color-champagne-muted);
+    --public-surface: var(--color-ivory);
+    --public-elevated: var(--color-white);
+    --public-border: var(--color-border);
+    --public-text: var(--color-espresso);
+    --public-text-muted: #6b6358;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    @apply m-0 min-h-dvh overflow-x-clip bg-[var(--color-surface)] text-[var(--color-text)] antialiased;
+  }
+
+  @media (max-width: 639px) {
+    :root {
+      --content-padding: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    * {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.font-display {
+  font-family: var(--font-serif);
+}
+
+@layer components {
+  .public-booking-dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    margin: 0;
+    width: min(calc(100% - 1.5rem), 28rem);
+    max-height: min(92dvh, 680px);
+    translate: -50% -50%;
+    border: 1px solid rgb(182 155 114 / 0.35);
+    border-radius: 6px;
+    background: var(--color-ivory);
+    box-shadow:
+      0 28px 90px -24px rgb(26 22 18 / 0.55),
+      0 0 0 1px rgb(255 255 255 / 0.06) inset;
+  }
+
+  .public-booking-dialog--wide {
+    width: min(calc(100% - 1.5rem), 34rem);
+    max-height: min(92dvh, 740px);
+  }
+
+  .public-booking-dialog::backdrop {
+    background: rgb(26 22 18 / 0.62);
+    backdrop-filter: blur(8px);
+  }
+
+  .calendar-day-dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    margin: 0;
+    width: min(calc(100% - 2rem), 28rem);
+    max-height: min(90dvh, 560px);
+    translate: -50% -50%;
+    border: 1px solid #dadce0;
+    border-radius: 8px;
+    background: white;
+    box-shadow: 0 24px 64px -16px rgb(60 64 67 / 0.35);
+  }
+
+  .calendar-day-dialog::backdrop {
+    background: rgb(32 33 36 / 0.45);
+    backdrop-filter: blur(3px);
+  }
+
+  .public-booking-dialog__body--pick {
+    background-image: radial-gradient(
+      ellipse 120% 80% at 50% 0%,
+      rgb(182 155 114 / 0.08),
+      transparent 55%
+    );
+  }
+
+  .experience-marquee {
+    animation: experience-marquee-scroll 55s linear infinite;
+  }
+
+  .experience-marquee--reverse {
+    animation-direction: reverse;
+  }
+
+  @keyframes experience-marquee-scroll {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .experience-marquee {
+      animation: none;
+      flex-wrap: wrap;
+      width: 100%;
+      justify-content: center;
+      padding-inline: 1.5rem;
+    }
+  }
+}
