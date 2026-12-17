@@ -1,29 +1,71 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 
+import { AddServiceForm } from '@/domains/catalog/AddServiceForm'
 import { fetchCatalogItems, type CatalogItemRow } from '@/core/data/catalog'
+import { chargeSaleToRoom, fetchChargeableStays } from '@/core/data/hotel-allocation'
 import { fetchCustomers } from '@/core/data/customers'
 import { checkoutSale, fetchRecentSales } from '@/core/data/sales'
 import { useActiveBranch } from '@/core/hooks/useActiveBranch'
+import { useWorkspace } from '@/core/scope/WorkspaceProvider'
 import { Button } from '@/core/ui/Button'
 import { DataTable, DataTableBody, DataTableHead } from '@/core/ui/DataTable'
-import { PageHeader } from '@/core/ui/PageHeader'
 import { EmptyState, ErrorState, LoadingState } from '@/core/ui/PageStates'
 import { Select } from '@/core/ui/Select'
 import { useToast } from '@/core/ui/Toast'
+import { ChargeableRoomPicker } from '@/domains/pos/ChargeableRoomPicker'
+import { PosOperationsHeader } from '@/domains/pos/PosOperationsHeader'
+import { posProfileForDivision } from '@/domains/pos/pos-division-config'
 import { formatMinorUnits } from '@/lib/money'
+import { cn } from '@/lib/utils'
 
 type CartLine = CatalogItemRow & { quantity: number }
 
+type PaymentMethod = 'cash' | 'card' | 'transfer' | 'other' | 'room_charge'
+
 export function PosPage() {
   const { branch, loading: branchLoading } = useActiveBranch()
+  const { branches } = useWorkspace()
+  const [searchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const { push } = useToast()
   const [cart, setCart] = useState<CartLine[]>([])
   const [customerId, setCustomerId] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState<
-    'cash' | 'card' | 'transfer' | 'other'
-  >('cash')
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash')
+  const [chargeStayId, setChargeStayId] = useState('')
+
+  const profile = useMemo(
+    () => posProfileForDivision(branch?.division ?? 'salon_clinic'),
+    [branch?.division],
+  )
+
+  const hotelBranchId = useMemo(
+    () => branches.find((b) => b.division === 'hotel')?.id,
+    [branches],
+  )
+
+  const isHotelWorkspace = branch?.division === 'hotel'
+  const canChargeToRoom = Boolean(hotelBranchId)
+
+  useEffect(() => {
+    const pre = searchParams.get('chargeStay')
+    if (pre) {
+      setPaymentMethod('room_charge')
+      setChargeStayId(pre)
+      return
+    }
+    if (branch?.division) {
+      const p = posProfileForDivision(branch.division)
+      setPaymentMethod(p.defaultPayment === 'room_charge' && canChargeToRoom ? 'room_charge' : p.defaultPayment === 'room_charge' ? 'cash' : p.defaultPayment)
+    }
+  }, [branch?.division, canChargeToRoom, searchParams])
+
+  const chargeableQuery = useQuery({
+    queryKey: ['chargeable-stays', hotelBranchId],
+    queryFn: () => fetchChargeableStays(hotelBranchId!),
+    enabled: Boolean(hotelBranchId),
+  })
 
   const catalogQuery = useQuery({
     queryKey: ['catalog', branch?.id],
@@ -44,8 +86,7 @@ export function PosPage() {
   })
 
   const totalMinor = useMemo(
-    () =>
-      cart.reduce((sum, line) => sum + line.unit_price_minor * line.quantity, 0),
+    () => cart.reduce((sum, line) => sum + line.unit_price_minor * line.quantity, 0),
     [cart],
   )
 
@@ -53,24 +94,44 @@ export function PosPage() {
     mutationFn: async () => {
       if (!branch) throw new Error('No workspace')
       if (cart.length === 0) throw new Error('Cart is empty')
+      const lines = cart.map((line) => ({
+        catalog_item_id: line.id,
+        quantity: line.quantity,
+      }))
+      const idempotencyKey = crypto.randomUUID()
+
+      if (paymentMethod === 'room_charge') {
+        if (!chargeStayId) throw new Error('Select a room to charge')
+        const result = await chargeSaleToRoom({
+          stayId: chargeStayId,
+          sourceBranchId: branch.id,
+          lines,
+          idempotencyKey,
+        })
+        if (result.error) throw new Error(result.error)
+        return result.saleId
+      }
+
       const result = await checkoutSale({
         branchId: branch.id,
         customerId: customerId || null,
-        lines: cart.map((line) => ({
-          catalog_item_id: line.id,
-          quantity: line.quantity,
-        })),
+        lines,
         paymentMethod,
-        idempotencyKey: crypto.randomUUID(),
+        idempotencyKey,
       })
       if (result.error) throw new Error(result.error)
       return result.saleId
     },
     onSuccess: () => {
-      push('Sale posted', 'success')
+      push(
+        paymentMethod === 'room_charge' ? 'Charged to guest folio' : 'Sale posted',
+        'success',
+      )
       setCart([])
       void queryClient.invalidateQueries({ queryKey: ['sales', branch?.id] })
       void queryClient.invalidateQueries({ queryKey: ['inventory', branch?.id] })
+      void queryClient.invalidateQueries({ queryKey: ['chargeable-stays', hotelBranchId] })
+      void queryClient.invalidateQueries({ queryKey: ['hotel-allocation', hotelBranchId] })
     },
     onError: (err: Error) => push(err.message, 'danger'),
   })
@@ -95,45 +156,85 @@ export function PosPage() {
   const items = catalogQuery.data?.data ?? []
   const customers = customersQuery.data?.data ?? []
   const sales = salesQuery.data?.data ?? []
+  const chargeable = chargeableQuery.data?.data ?? []
+
+  const panelClass = cn(
+    'space-y-4 rounded-[var(--ops-radius,10px)] border p-4 sm:p-5',
+    isHotelWorkspace
+      ? 'border-[var(--hotel-border)] bg-[var(--hotel-surface)]'
+      : 'border-[var(--ops-border,var(--color-border))] bg-[var(--ops-surface,white)]',
+  )
+
+  const sectionHeadingClass = cn(
+    'text-xs font-semibold uppercase tracking-wide',
+    isHotelWorkspace ? 'text-[var(--hotel-text-muted)]' : 'text-[var(--ops-text-muted,var(--color-text-muted))]',
+  )
+
+  const divisionDataAttr =
+    profile.theme === 'hotel-ops'
+      ? ({ 'data-hotel-ops': true } as const)
+      : profile.theme
+        ? ({ [`data-${profile.theme}`]: true } as Record<string, boolean>)
+        : {}
 
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Point of sale"
-        description={`Post sales for ${branch.name}. Checkout runs in a single database transaction.`}
-        actions={
-          <span className="text-lg font-semibold">{formatMinorUnits(totalMinor)}</span>
-        }
+    <div
+      {...divisionDataAttr}
+      className={cn(
+        'space-y-5',
+        profile.fullBleed && '-m-[var(--content-padding)] min-h-full p-4 md:p-5 lg:p-6',
+        isHotelWorkspace && 'bg-[var(--hotel-bg)]',
+        profile.theme === 'salon-ops' && 'bg-[var(--ops-bg)]',
+        profile.theme === 'reception-ops' && 'bg-[var(--ops-bg)]',
+      )}
+    >
+      <PosOperationsHeader
+        profile={profile}
+        branchName={branch.name}
+        totalMinor={totalMinor}
+        showAllocationLink={isHotelWorkspace}
       />
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-white p-4 sm:p-6">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-600">
-            Catalog
-          </h2>
+      <div className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
+        <section className={panelClass}>
+          <h2 className={sectionHeadingClass}>{profile.catalogHeading}</h2>
           {catalogQuery.isLoading ? (
             <LoadingState message="Loading items…" />
           ) : catalogQuery.data?.error ? (
             <ErrorState message={catalogQuery.data.error} />
-          ) : items.length === 0 ? (
-            <EmptyState title="No items" description="Add catalog items first." />
           ) : (
             <ul className="space-y-2">
+              {items.length === 0 ? (
+                <li className="text-sm text-[var(--hotel-text-muted,var(--color-text-muted))]">
+                  No items yet — add a service below or use Catalog.
+                </li>
+              ) : null}
               {items.map((item) => (
                 <li
                   key={item.id}
-                  className="flex flex-col gap-2 rounded-lg border border-slate-100 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                  className={cn(
+                    'flex flex-col gap-2 rounded-lg border px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3',
+                    isHotelWorkspace ? 'border-[var(--hotel-border)]' : 'border-[var(--ops-border,var(--color-border))]',
+                  )}
                 >
                   <div className="min-w-0">
-                    <p className="font-medium">{item.name}</p>
-                    <p className="text-xs text-slate-500">
-                      {item.sku} · {formatMinorUnits(item.unit_price_minor)}
+                    <p className="font-medium text-[var(--hotel-text,var(--ops-text))]">{item.name}</p>
+                    <p className="text-xs text-[var(--hotel-text-muted,var(--color-text-muted))]">
+                      {item.sku} · <span className="tabular-nums">{formatMinorUnits(item.unit_price_minor)}</span>
+                      {item.item_type === 'service' && item.duration_minutes
+                        ? ` · ${item.duration_minutes} min`
+                        : ''}
+                      {item.item_type === 'service' && item.bookable_online ? ' · Bookable online' : ''}
                     </p>
                   </div>
                   <Button
                     type="button"
                     variant="secondary"
-                    className="w-full shrink-0 sm:w-auto"
+                    className={cn(
+                      'w-full shrink-0 sm:w-auto',
+                      isHotelWorkspace &&
+                        'border-[var(--hotel-primary)] text-[var(--hotel-primary)] hover:bg-[var(--hotel-primary)] hover:text-white',
+                    )}
                     onClick={() => addToCart(item)}
                   >
                     Add
@@ -142,14 +243,18 @@ export function PosPage() {
               ))}
             </ul>
           )}
+          <AddServiceForm
+            compact
+            onCreated={() => {
+              void queryClient.invalidateQueries({ queryKey: ['catalog', branch?.id] })
+            }}
+          />
         </section>
 
-        <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-white p-4 sm:p-6">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-600">
-            Cart
-          </h2>
+        <section className={panelClass}>
+          <h2 className={sectionHeadingClass}>{profile.cartHeading}</h2>
           {cart.length === 0 ? (
-            <p className="text-sm text-slate-500">No lines yet.</p>
+            <p className="text-sm text-[var(--hotel-text-muted,var(--color-text-muted))]">No lines yet.</p>
           ) : (
             <ul className="space-y-2">
               {cart.map((line) => (
@@ -158,16 +263,16 @@ export function PosPage() {
                   className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span className="min-w-0 font-medium">
-                    {line.name} × {line.quantity}
+                    {line.name} × <span className="tabular-nums">{line.quantity}</span>
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span>{formatMinorUnits(line.unit_price_minor * line.quantity)}</span>
+                    <span className="tabular-nums">
+                      {formatMinorUnits(line.unit_price_minor * line.quantity)}
+                    </span>
                     <Button
                       type="button"
                       variant="ghost"
-                      onClick={() =>
-                        setCart((prev) => prev.filter((l) => l.id !== line.id))
-                      }
+                      onClick={() => setCart((prev) => prev.filter((l) => l.id !== line.id))}
                     >
                       Remove
                     </Button>
@@ -177,45 +282,82 @@ export function PosPage() {
             </ul>
           )}
 
-          <Select
-            label="Customer (optional)"
-            name="customer"
-            value={customerId}
-            onChange={(e) => setCustomerId(e.target.value)}
-            options={[
-              { value: '', label: 'Walk-in' },
-              ...customers.map((c) => ({ value: c.id, label: c.full_name })),
-            ]}
+          {paymentMethod !== 'room_charge' ? (
+            <Select
+              label={branch.division === 'reception_events' ? 'Client (recommended)' : 'Customer (optional)'}
+              name="customer"
+              value={customerId}
+              onChange={(e) => setCustomerId(e.target.value)}
+              options={[
+                { value: '', label: branch.division === 'reception_events' ? 'Unnamed walk-in' : 'Walk-in' },
+                ...customers.map((c) => ({ value: c.id, label: c.full_name })),
+              ]}
+            />
+          ) : null}
+
+          <PaymentMethodPicker
+            isHotel={isHotelWorkspace}
+            canChargeToRoom={canChargeToRoom}
+            value={paymentMethod}
+            onChange={setPaymentMethod}
           />
 
-          <Select
-            label="Payment method"
-            name="payment"
-            value={paymentMethod}
-            onChange={(e) =>
-              setPaymentMethod(e.target.value as typeof paymentMethod)
-            }
-            options={[
-              { value: 'cash', label: 'Cash' },
-              { value: 'card', label: 'Card' },
-              { value: 'transfer', label: 'Transfer' },
-              { value: 'other', label: 'Other' },
-            ]}
-          />
+          {paymentMethod === 'room_charge' ? (
+            isHotelWorkspace ? (
+              <div className="space-y-2">
+                <p className={sectionHeadingClass}>Charge to room</p>
+                <ChargeableRoomPicker
+                  stays={chargeable}
+                  value={chargeStayId}
+                  onChange={setChargeStayId}
+                  loading={chargeableQuery.isLoading}
+                />
+                {chargeStayId ? (
+                  <Link
+                    to={`/internal/hotel/folio/${chargeStayId}`}
+                    className="text-sm font-semibold text-[var(--hotel-primary)] underline-offset-2 hover:underline"
+                  >
+                    Open guest folio →
+                  </Link>
+                ) : null}
+              </div>
+            ) : (
+              <Select
+                label="In-house guest room"
+                name="chargeStay"
+                value={chargeStayId}
+                onChange={(e) => setChargeStayId(e.target.value)}
+                options={[
+                  {
+                    value: '',
+                    label: chargeableQuery.isLoading ? 'Loading rooms…' : 'Select occupied room…',
+                  },
+                  ...chargeable.map((s) => ({
+                    value: s.stay_id,
+                    label: `${s.room_number} · ${s.guest_name} · ${formatMinorUnits(s.balance_minor)} folio`,
+                  })),
+                ]}
+              />
+            )
+          ) : null}
 
           <Button
             type="button"
-            className="w-full"
+            className={cn(
+              'w-full',
+              (isHotelWorkspace || profile.theme === 'salon-ops') &&
+                '!bg-[var(--hotel-primary,var(--ops-primary))] hover:opacity-95',
+            )}
             disabled={checkoutMutation.isPending || cart.length === 0}
             onClick={() => checkoutMutation.mutate()}
           >
-            {checkoutMutation.isPending ? 'Posting…' : 'Complete sale'}
+            {checkoutMutation.isPending ? 'Posting…' : profile.checkoutLabel}
           </Button>
         </section>
       </div>
 
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Recent sales</h2>
+      <section className={cn(panelClass, 'space-y-4')}>
+        <h2 className="text-base font-semibold text-[var(--hotel-text,var(--ops-text))]">Recent sales</h2>
         {salesQuery.isLoading ? (
           <LoadingState />
         ) : sales.length === 0 ? (
@@ -230,13 +372,13 @@ export function PosPage() {
             </DataTableHead>
             <DataTableBody>
               {sales.map((sale) => (
-                <tr key={sale.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 text-sm">
+                <tr key={sale.id} className="hover:bg-black/[0.02]">
+                  <td className="px-4 py-3 text-sm tabular-nums">
                     {new Date(sale.posted_at).toLocaleString('en-PH', {
                       timeZone: 'Asia/Manila',
                     })}
                   </td>
-                  <td className="px-4 py-3 text-right font-medium">
+                  <td className="px-4 py-3 text-right font-medium tabular-nums">
                     {formatMinorUnits(sale.total_minor)}
                   </td>
                 </tr>
@@ -245,6 +387,59 @@ export function PosPage() {
           </DataTable>
         )}
       </section>
+    </div>
+  )
+}
+
+function PaymentMethodPicker({
+  isHotel,
+  canChargeToRoom,
+  value,
+  onChange,
+}: {
+  isHotel: boolean
+  canChargeToRoom: boolean
+  value: PaymentMethod
+  onChange: (v: PaymentMethod) => void
+}) {
+  const methods: Array<{ id: PaymentMethod; label: string }> = [
+    ...(canChargeToRoom ? [{ id: 'room_charge' as const, label: 'Charge to room' }] : []),
+    { id: 'cash', label: 'Cash' },
+    { id: 'card', label: 'Card' },
+    { id: 'transfer', label: 'Transfer' },
+    { id: 'other', label: 'Other' },
+  ]
+
+  return (
+    <div className="space-y-2">
+      <p
+        className={cn(
+          'text-xs font-semibold uppercase tracking-wide',
+          isHotel ? 'text-[var(--hotel-text-muted)]' : 'text-[var(--ops-text-muted,var(--color-text-muted))]',
+        )}
+      >
+        Payment
+      </p>
+      <div className="flex flex-wrap gap-0 rounded-[8px] border border-[var(--hotel-border,var(--ops-border,var(--color-border)))] bg-[var(--hotel-bg,var(--ops-bg,var(--color-ivory)))] p-0.5">
+        {methods.map((m) => {
+          const active = value === m.id
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => onChange(m.id)}
+              className={cn(
+                'rounded-[6px] px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                active
+                  ? 'bg-[var(--hotel-primary,var(--ops-primary))] text-white shadow-sm'
+                  : 'text-[var(--hotel-text-muted,var(--color-text-muted))] hover:text-[var(--hotel-text,var(--ops-text))]',
+              )}
+            >
+              {m.label}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }

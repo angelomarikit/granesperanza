@@ -28,6 +28,7 @@ const byDivision: Record<BusinessDivision, NavItem[]> = {
   salon_clinic: [{ label: 'Appointments', path: '/internal/salon/appointments' }],
   reception_events: [{ label: 'Event inquiries', path: '/internal/reception/events' }],
   hotel: [
+    { label: 'Room allocation', path: '/internal/hotel/allocation' },
     { label: 'Rooms & stays', path: '/internal/hotel/stays' },
     { label: 'Housekeeping', path: '/internal/hotel/housekeeping' },
   ],

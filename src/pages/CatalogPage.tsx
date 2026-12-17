@@ -23,6 +23,8 @@ export function CatalogPage() {
   const [itemType, setItemType] = useState<'retail_product' | 'service'>(
     'retail_product',
   )
+  const [duration, setDuration] = useState('60')
+  const [bookableOnline, setBookableOnline] = useState(true)
 
   const query = useQuery({
     queryKey: ['catalog', branch?.id],
@@ -39,6 +41,10 @@ export function CatalogPage() {
       if (openingQty && (!Number.isFinite(qty) || qty! <= 0)) {
         throw new Error('Opening quantity must be positive')
       }
+      const mins = itemType === 'service' ? Number(duration) : undefined
+      if (itemType === 'service' && (!Number.isFinite(mins) || mins! <= 0)) {
+        throw new Error('Enter duration in minutes for services')
+      }
       const result = await createCatalogItem(branch, {
         sku,
         name,
@@ -46,6 +52,8 @@ export function CatalogPage() {
         itemType,
         trackInventory: itemType === 'retail_product',
         openingQty: qty,
+        durationMinutes: mins,
+        bookableOnline: itemType === 'service' ? bookableOnline : undefined,
       })
       if (result.error) throw new Error(result.error)
       return result.data
@@ -116,7 +124,27 @@ export function CatalogPage() {
               value={openingQty}
               onChange={(e) => setOpeningQty(e.target.value)}
             />
-          ) : null}
+          ) : (
+            <>
+              <Input
+                label="Duration (minutes)"
+                name="duration"
+                type="number"
+                min={15}
+                step={15}
+                value={duration}
+                onChange={(e) => setDuration(e.target.value)}
+              />
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={bookableOnline}
+                  onChange={(e) => setBookableOnline(e.target.checked)}
+                />
+                Show on public salon booking
+              </label>
+            </>
+          )}
           <Button
             type="button"
             disabled={createMutation.isPending}

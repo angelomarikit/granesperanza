@@ -19,6 +19,9 @@ Read the relevant file in `agents/` before work:
 
 These are instruction profiles, not automatically running processes. Invoke them explicitly when needed. All agents must read this file and `docs/PROJECT_CONTRACT.md`. Architecture, design, database and audit are governing roles; unresolved conflicts must be escalated to the project owner. Never silently overwrite existing instructions.
 
+## Division operational UI
+Before building or redesigning division-specific modules (POS, hotel PMS, salon calendar, reception events, etc.), read `docs/design/division-operational-ui.md` together with the Design and Business Operations agent profiles. Apply the correct division profile (layout emphasis, actions, tokens) without requiring the owner to supply per-page visual micro-specs when contracts already define the workflow.
+
 ## Execution protocol
 1. Inspect existing implementation; identify affected modules and risks.
 2. State scoped plan, acceptance criteria, required schema changes and dependency contracts.

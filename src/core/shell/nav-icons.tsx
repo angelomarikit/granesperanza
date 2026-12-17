@@ -30,6 +30,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   '/internal/reports/owner': LayoutDashboard,
   '/internal/salon/appointments': Scissors,
   '/internal/reception/events': PartyPopper,
+  '/internal/hotel/allocation': Hotel,
   '/internal/hotel/stays': Hotel,
   '/internal/hotel/housekeeping': Hotel,
   '/internal/design-reference': LayoutDashboard,

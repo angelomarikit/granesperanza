@@ -161,4 +161,52 @@
       padding-inline: 1.5rem;
     }
   }
+
+  [data-hotel-ops] {
+    --hotel-primary: #193c32;
+    --hotel-primary-mid: #284e3e;
+    --hotel-bg: #f3f2ed;
+    --hotel-surface: #ffffff;
+    --hotel-text: #24372e;
+    --hotel-text-muted: #747d74;
+    --hotel-text-on-dark: #e8ede9;
+    --hotel-text-muted-on-dark: #a8b5ad;
+    --hotel-champagne: #dcbf80;
+    --hotel-border: #dedfd8;
+    --hotel-radius: 10px;
+    font-family: 'Inter', 'Manrope', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    background-color: var(--hotel-bg);
+    color: var(--hotel-text);
+  }
+
+  [data-hotel-ops] .hotel-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-salon-ops] {
+    --ops-primary: var(--color-olive);
+    --ops-primary-muted: var(--color-olive-muted);
+    --ops-bg: var(--color-ivory);
+    --ops-surface: var(--color-white);
+    --ops-text: var(--color-espresso);
+    --ops-text-muted: var(--color-text-muted);
+    --ops-border: var(--color-border);
+    --ops-accent: var(--color-champagne);
+    --ops-radius: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-reception-ops] {
+    --ops-primary: var(--color-espresso);
+    --ops-primary-muted: #3d3832;
+    --ops-bg: #f5f4f0;
+    --ops-surface: var(--color-white);
+    --ops-text: var(--color-espresso);
+    --ops-text-muted: var(--color-text-muted);
+    --ops-border: var(--color-border);
+    --ops-accent: var(--color-champagne);
+    --ops-radius: 10px;
+    font-variant-numeric: tabular-nums;
+  }
 }

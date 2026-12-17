@@ -7,7 +7,9 @@ import { BranchReportsPage } from '@/analytics/pages/BranchReportsPage'
 import { OwnerReportsPage } from '@/analytics/pages/OwnerReportsPage'
 import { SalonAppointmentsPage } from '@/domains/salon/SalonAppointmentsPage'
 import { ReceptionEventsPage } from '@/domains/reception/ReceptionEventsPage'
+import { HotelGuestFolioPage } from '@/domains/hotel/HotelGuestFolioPage'
 import { HotelHousekeepingPage } from '@/domains/hotel/HotelHousekeepingPage'
+import { HotelRoomAllocationPage } from '@/domains/hotel/HotelRoomAllocationPage'
 import { HotelStaysPage } from '@/domains/hotel/HotelStaysPage'
 import { AttendancePage } from '@/pages/AttendancePage'
 import { CalendarPage } from '@/pages/CalendarPage'
@@ -70,6 +72,8 @@ export function AppRouter() {
           <Route path="calendar" element={<CalendarPage />} />
           <Route path="salon/appointments" element={<SalonAppointmentsPage />} />
           <Route path="reception/events" element={<ReceptionEventsPage />} />
+          <Route path="hotel/allocation" element={<HotelRoomAllocationPage />} />
+          <Route path="hotel/folio/:stayId" element={<HotelGuestFolioPage />} />
           <Route path="hotel/stays" element={<HotelStaysPage />} />
           <Route path="hotel/housekeeping" element={<HotelHousekeepingPage />} />
           <Route path="reports" element={<BranchReportsPage />} />

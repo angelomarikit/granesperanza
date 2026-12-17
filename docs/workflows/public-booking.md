@@ -14,7 +14,7 @@ Anonymous visitors complete three journeys on the public site. All writes go thr
 
 - **Rate limit:** `public_assert_rate_limit` — max 15 log rows per email per hour (`public_booking_log`).
 - **Idempotency:** optional `p_idempotency_key` on booking RPCs; duplicates return `{ status: 'duplicate' }`.
-- **Published catalog only:** active `catalog_items` with `item_type = 'service'` for salon.
+- **Published catalog only:** active `catalog_items` with `item_type = 'service'`, `bookable_online = true`, for the selected branch (`salon_main` / `salon_sm`). Staff add these from **POS → Quick add service** or **Catalog** (services).
 - **Staff exposure:** bookable staff list returns `display_name` only; no internal calendar.
 - **Reception:** inquiries are not confirmed reservations until staff quote/confirm internally.
 

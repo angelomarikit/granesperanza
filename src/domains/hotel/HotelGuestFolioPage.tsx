@@ -1,0 +1,72 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link, useParams } from 'react-router-dom'
+
+import { fetchHotelFolioDetail } from '@/core/data/hotel-allocation'
+import { PageHeader } from '@/core/ui/PageHeader'
+import { EmptyState, ErrorState, LoadingState } from '@/core/ui/PageStates'
+import { formatMinorUnits } from '@/lib/money'
+
+type FolioLine = {
+  id: string
+  entry_type: string
+  amount_minor: number
+  description: string
+  business_division: string | null
+  created_at: string
+}
+
+export function HotelGuestFolioPage() {
+  const { stayId } = useParams<{ stayId: string }>()
+
+  const query = useQuery({
+    queryKey: ['hotel-folio', stayId],
+    queryFn: () => fetchHotelFolioDetail(stayId!),
+    enabled: Boolean(stayId),
+  })
+
+  if (!stayId) return <EmptyState title="Missing stay" description="Open a guest account from room allocation." />
+  if (query.isLoading) return <LoadingState />
+  if (query.data?.error) return <ErrorState message={query.data.error} />
+
+  const payload = query.data?.data as {
+    stay: { guest_name: string; booking_ref: string; check_in: string; check_out: string }
+    room_number: string
+    balance_minor: number
+    lines: FolioLine[]
+  } | null
+
+  if (!payload) return <EmptyState title="Folio not found" description="This stay may have been removed or you lack access." />
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Guest folio"
+        description={`${payload.stay.guest_name} · Room ${payload.room_number} · ${payload.stay.booking_ref}`}
+        actions={
+          <Link to="/internal/hotel/allocation" className="text-sm font-medium text-[var(--color-olive)]">
+            ← Room allocation
+          </Link>
+        }
+      />
+      <p className="text-lg font-semibold">
+        Balance {formatMinorUnits(payload.balance_minor)}
+      </p>
+      <ul className="divide-y rounded-[10px] border border-[var(--color-border)] bg-white">
+        {(payload.lines ?? []).map((line) => (
+          <li key={line.id} className="flex flex-wrap justify-between gap-2 px-4 py-3 text-sm">
+            <div>
+              <p className="font-medium">{line.description}</p>
+              <p className="text-xs text-[var(--color-text-muted)]">
+                {line.entry_type}
+                {line.business_division ? ` · ${line.business_division}` : ''}
+                {' · '}
+                {new Date(line.created_at).toLocaleString('en-PH', { timeZone: 'Asia/Manila' })}
+              </p>
+            </div>
+            <span className="font-mono">{formatMinorUnits(line.amount_minor)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

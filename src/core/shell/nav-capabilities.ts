@@ -6,6 +6,7 @@ export const NAV_CAPABILITY_BY_PATH: Record<string, string> = {
   '/internal/calendar': 'module.calendar.manage',
   '/internal/salon/appointments': 'module.calendar.manage',
   '/internal/reception/events': 'module.calendar.manage',
+  '/internal/hotel/allocation': 'module.calendar.manage',
   '/internal/hotel/stays': 'module.calendar.manage',
   '/internal/hotel/housekeeping': 'module.calendar.manage',
   '/internal/attendance': 'module.attendance.manage',

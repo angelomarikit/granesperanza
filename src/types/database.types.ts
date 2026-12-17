@@ -330,6 +330,7 @@ export type Database = {
       }
       catalog_items: {
         Row: {
+          bookable_online: boolean
           branch_id: string
           business_id: string
           created_at: string
@@ -348,6 +349,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bookable_online?: boolean
           branch_id: string
           business_id: string
           created_at?: string
@@ -365,6 +367,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          bookable_online?: boolean
           branch_id?: string
           business_id?: string
           created_at?: string
@@ -1816,6 +1819,66 @@ export type Database = {
         }
         Returns: string
       }
+      hotel_cancel_stay: { Args: { p_stay_id: string }; Returns: undefined }
+      hotel_check_in_stay: { Args: { p_stay_id: string }; Returns: undefined }
+      hotel_check_out_stay: {
+        Args: {
+          p_payment_method?: string
+          p_payment_minor?: number
+          p_stay_id: string
+        }
+        Returns: undefined
+      }
+      hotel_create_reservation: {
+        Args: {
+          p_adults?: number
+          p_booking_source?: string
+          p_branch_id: string
+          p_check_in: string
+          p_check_in_now?: boolean
+          p_check_out: string
+          p_children?: number
+          p_customer_id?: string
+          p_expected_arrival?: string
+          p_expected_departure?: string
+          p_guest_email?: string
+          p_guest_name: string
+          p_guest_phone?: string
+          p_room_id: string
+          p_special_requests?: string
+        }
+        Returns: string
+      }
+      hotel_folio_detail: { Args: { p_stay_id: string }; Returns: Json }
+      hotel_list_chargeable_stays: { Args: { p_hotel_branch_id: string }; Returns: Json }
+      hotel_mark_room_ready: { Args: { p_room_id: string }; Returns: undefined }
+      hotel_room_allocation_board: {
+        Args: { p_branch_id: string; p_on_date?: string }
+        Returns: Json
+      }
+      hotel_update_room_settings: {
+        Args: {
+          p_display_name?: string
+          p_is_active?: boolean
+          p_room_id: string
+          p_room_number?: string
+          p_room_type_id?: string
+        }
+        Returns: undefined
+      }
+      hotel_update_room_type_settings: {
+        Args: { p_payload: Json; p_room_type_id: string }
+        Returns: undefined
+      }
+      pos_charge_to_room: {
+        Args: {
+          p_idempotency_key?: string
+          p_lines: Json
+          p_source_branch_id: string
+          p_stay_id: string
+        }
+        Returns: string
+      }
       can_access_branch: { Args: { p_branch_id: string }; Returns: boolean }
       checkout_sale: {
         Args: {
@@ -1829,6 +1892,17 @@ export type Database = {
       }
       complete_appointment: {
         Args: { p_appointment_id: string; p_commission_minor?: number }
+        Returns: string
+      }
+      create_branch_service: {
+        Args: {
+          p_branch_id: string
+          p_name: string
+          p_unit_price_minor: number
+          p_sku?: string
+          p_duration_minutes?: number
+          p_bookable_online?: boolean
+        }
         Returns: string
       }
       set_appointment_status: {

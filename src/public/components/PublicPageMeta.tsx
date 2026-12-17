@@ -25,7 +25,7 @@ export function PublicPageMeta({
   description,
   ogTitle,
   ogDescription,
-  ogImage = '/brand/about/hero-day-facade.jpg',
+  ogImage = '/brand/og-default.jpg',
   canonicalPath,
 }: Props) {
   useEffect(() => {
@@ -34,8 +34,13 @@ export function PublicPageMeta({
     upsertMeta('og:title', ogTitle ?? title, true)
     upsertMeta('og:description', ogDescription ?? description, true)
     upsertMeta('og:type', 'website', true)
-    upsertMeta('og:image', ogImage, true)
+    const ogImageUrl =
+      ogImage.startsWith('http') ? ogImage : `${window.location.origin}${ogImage}`
+    upsertMeta('og:image', ogImageUrl, true)
+    upsertMeta('og:image:width', '1200', true)
+    upsertMeta('og:image:height', '630', true)
     upsertMeta('twitter:card', 'summary_large_image')
+    upsertMeta('twitter:image', ogImageUrl)
     upsertMeta('twitter:title', ogTitle ?? title)
     upsertMeta('twitter:description', ogDescription ?? description)
 

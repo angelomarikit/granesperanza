@@ -18,7 +18,7 @@
 
 | Mockup screen | Gap |
 |---------------|-----|
-| Salon POS grid | Current `PosPage` is functional but not visual parity (categories, product photos, cart layout) |
+| Salon POS grid | Division-themed POS shipped (salon / reception / **hotel** profiles); category grid & photos still mockup gap |
 | Reception week calendar | No venue Gantt; use `ReceptionEventsPage` list |
 | Hotel room timeline | No horizontal availability chart; use `HotelStaysPage` |
 | Owner daily area chart | Requires daily revenue RPC (Phase 8) — called out on screen |

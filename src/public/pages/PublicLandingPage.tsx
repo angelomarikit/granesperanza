@@ -3,10 +3,19 @@ import { EditorialVideoShowcase } from '@/public/components/EditorialVideoShowca
 import { ExperienceMarqueeShowcase } from '@/public/components/ExperienceMarqueeShowcase'
 import { ExteriorGalleryShowcase } from '@/public/components/ExteriorGalleryShowcase'
 import { PublicHero } from '@/public/components/PublicHero'
+import { PublicPageMeta } from '@/public/components/PublicPageMeta'
 
 export function PublicLandingPage() {
   return (
     <>
+      <PublicPageMeta
+        title="Gran Esperanza Boutique Hotel & Spa | Santa Rosa, Laguna"
+        description="Salon & wellness, reception & events, and boutique hotel — three experiences, one destination in Santa Rosa, Laguna."
+        ogTitle="Gran Esperanza — Three Experiences, One Destination"
+        ogDescription="Book salon appointments, celebrations, and boutique hotel stays in Santa Rosa, Laguna."
+        ogImage="/brand/og-default.jpg"
+        canonicalPath="/"
+      />
       <PublicHero />
       <ExperienceMarqueeShowcase />
       <EditorialVideoShowcase />

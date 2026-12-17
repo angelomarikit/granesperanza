@@ -66,6 +66,10 @@ Every new screen must handle:
 
 Tailwind defaults: prioritize **mobile-first** for public booking; internal usable at `360px` width minimum.
 
+## Division-specific modules
+
+POS, hotel PMS, salon appointments, and reception events use **division operational profiles** — same components, different framing and primary actions. See [`division-operational-ui.md`](division-operational-ui.md). Do not ship one generic layout for all divisions when a profile exists.
+
 ## Review
 
 New pages: compare to `/internal/design-reference` before merge. No new color hex outside token roles without ADR.
