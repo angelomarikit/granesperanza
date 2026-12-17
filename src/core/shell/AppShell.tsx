@@ -27,8 +27,14 @@ function AppShellFrame() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, setOpen])
 
+  const workspaceTheme =
+    activeBranch?.division === 'hotel' ? 'hotel' : undefined
+
   return (
-    <div className="flex min-h-dvh w-full bg-[var(--color-ivory)]">
+    <div
+      data-workspace-theme={workspaceTheme}
+      className="flex min-h-dvh w-full bg-[var(--color-ivory)]"
+    >
       <SkipLink />
       <div className="hidden h-dvh md:flex">
         <Sidebar />
@@ -67,7 +73,7 @@ function AppShellFrame() {
                     {activeBranch ? divisionLabel(activeBranch.division) : 'Workspace'}
                   </h1>
                   {activeBranch ? (
-                    <Badge className="border border-[var(--color-border)] bg-[var(--color-ivory)] text-[var(--color-olive)]">
+                    <Badge className="border border-[var(--color-border)] bg-white text-[var(--color-primary)]">
                       {activeBranch.name}
                     </Badge>
                   ) : null}
@@ -94,7 +100,7 @@ function AppShellFrame() {
                 aria-label="Notifications"
               >
                 <Bell className="h-5 w-5" />
-                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--color-olive)]" />
+                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--color-primary)]" />
               </button>
               <div className="flex w-full items-center gap-3 sm:w-auto">
                 <span className="hidden max-w-[12rem] truncate text-sm text-[var(--color-text-muted)] sm:inline">

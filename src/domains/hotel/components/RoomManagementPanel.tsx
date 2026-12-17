@@ -542,7 +542,7 @@ export function RoomManagementPanel({
 
   return (
     <>
-      <aside className="hidden h-fit max-h-[calc(100vh-10rem)] w-[min(100%,320px)] shrink-0 overflow-y-auto rounded-[var(--hotel-radius)] border border-[var(--hotel-border)] bg-[var(--hotel-surface)] p-4 shadow-[0_2px_8px_rgba(36,55,46,0.06)] lg:sticky lg:top-4 lg:block">
+      <aside className="hotel-ops-card hidden h-fit max-h-[calc(100vh-10rem)] w-[min(100%,320px)] shrink-0 overflow-y-auto rounded-[var(--hotel-radius)] p-4 lg:sticky lg:top-4 lg:block">
         <PanelBody room={room} branchId={branchId} onUpdated={onUpdated} />
       </aside>
 

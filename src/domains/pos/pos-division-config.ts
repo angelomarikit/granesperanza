@@ -54,3 +54,13 @@ export const POS_DIVISION_PROFILE: Record<BusinessDivision, PosDivisionProfile> 
 export function posProfileForDivision(division: BusinessDivision): PosDivisionProfile {
   return POS_DIVISION_PROFILE[division]
 }
+
+const EXPENSE_CATEGORIES: Record<BusinessDivision, string[]> = {
+  salon_clinic: ['Supplies', 'Utilities', 'Marketing', 'Equipment', 'Staff meal', 'Other'],
+  reception_events: ['Venue supplies', 'Decor', 'Catering', 'Utilities', 'Marketing', 'Other'],
+  hotel: ['Housekeeping', 'Mini-bar', 'Linen', 'Maintenance', 'Utilities', 'Other'],
+}
+
+export function posExpenseCategories(division: BusinessDivision): string[] {
+  return EXPENSE_CATEGORIES[division]
+}

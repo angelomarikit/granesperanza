@@ -35,10 +35,10 @@ export function ChargeableRoomPicker({
             type="button"
             onClick={() => onChange(s.stay_id)}
             className={cn(
-              'rounded-[8px] border bg-[var(--hotel-surface)] px-2.5 py-2 text-left transition',
+              'rounded-[8px] border px-2.5 py-2 text-left transition',
               selected
-                ? 'border-[var(--hotel-primary)] outline outline-2 outline-offset-1 outline-[var(--hotel-primary)]'
-                : 'border-[var(--hotel-border)] hover:border-[#c9cac3]',
+                ? 'border-[var(--hotel-primary)] bg-[var(--hotel-gold-light)] outline outline-2 outline-offset-1 outline-[var(--hotel-primary)]'
+                : 'border-[var(--hotel-border)] bg-[var(--hotel-surface)] hover:border-[var(--hotel-primary-mid)]',
             )}
           >
             <p className="hotel-tabular text-lg font-semibold leading-none text-[var(--hotel-text)]">

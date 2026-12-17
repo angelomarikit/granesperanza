@@ -21,6 +21,7 @@ import {
 
 import { RevenueTrendChart, withChartMoneyFields } from '@/analytics/components/DashboardKpiCharts'
 import { fetchOrgSalesSeries } from '@/analytics/data/dashboard-series'
+import { fetchOrgRecentExpenses } from '@/core/data/expenses'
 import { fetchOwnerKpiReport } from '@/analytics/data/reports'
 import { defaultReportPeriod } from '@/analytics/lib/period'
 import { useCapabilities } from '@/core/hooks/useCapabilities'
@@ -32,6 +33,7 @@ import { Input } from '@/core/ui/Input'
 import { KpiStatCard } from '@/core/ui/KpiStatCard'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { EmptyState, ErrorState, LoadingState } from '@/core/ui/PageStates'
+import { formatManilaDate } from '@/lib/dates'
 import { formatMinorUnits } from '@/lib/money'
 
 export function OwnerReportsPage() {
@@ -51,6 +53,12 @@ export function OwnerReportsPage() {
     queryKey: ['org-sales-series', from, to],
     queryFn: () => fetchOrgSalesSeries(from, to),
     enabled: canOwnerConsolidated && Boolean(from && to),
+  })
+
+  const orgExpensesQuery = useQuery({
+    queryKey: ['org-recent-expenses'],
+    queryFn: () => fetchOrgRecentExpenses(25),
+    enabled: canOwnerConsolidated,
   })
 
   if (capsLoading) return <LoadingState message="Checking access…" />
@@ -221,6 +229,54 @@ export function OwnerReportsPage() {
               </ul>
             </Card>
           </div>
+
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-semibold">Recent expenses (all units)</h2>
+                <p className="text-xs text-[var(--color-text-muted)]">
+                  Live from branch expense registers — same data as POS quick expense and branch reports.
+                </p>
+              </div>
+              <Link to="/internal/expenses">
+                <Button variant="secondary" type="button">
+                  Record expense (branch)
+                </Button>
+              </Link>
+            </div>
+            {orgExpensesQuery.isLoading ? (
+              <LoadingState message="Loading expenses…" />
+            ) : orgExpensesQuery.data?.error ? (
+              <ErrorState message={orgExpensesQuery.data.error} />
+            ) : (orgExpensesQuery.data?.data ?? []).length === 0 ? (
+              <EmptyState title="No expenses recorded" description="Staff can post from POS or Expenses." />
+            ) : (
+              <DataTable>
+                <DataTableHead>
+                  <tr className="bg-[var(--color-espresso)] text-left text-white">
+                    <th className="px-4 py-3 text-sm font-semibold">Date</th>
+                    <th className="px-4 py-3 text-sm font-semibold">Unit</th>
+                    <th className="px-4 py-3 text-sm font-semibold">Category</th>
+                    <th className="px-4 py-3 text-sm font-semibold">Description</th>
+                    <th className="px-4 py-3 text-right text-sm font-semibold">Amount</th>
+                  </tr>
+                </DataTableHead>
+                <DataTableBody>
+                  {(orgExpensesQuery.data?.data ?? []).map((row) => (
+                    <tr key={row.id} className="border-t border-[var(--color-border)]">
+                      <td className="px-4 py-3 text-sm">{formatManilaDate(row.expense_date)}</td>
+                      <td className="px-4 py-3 text-sm">{row.branch_name}</td>
+                      <td className="px-4 py-3 text-sm">{row.category}</td>
+                      <td className="px-4 py-3 text-sm">{row.description}</td>
+                      <td className="px-4 py-3 text-right tabular-nums font-medium">
+                        {formatMinorUnits(row.amount_minor)}
+                      </td>
+                    </tr>
+                  ))}
+                </DataTableBody>
+              </DataTable>
+            )}
+          </section>
 
           <section>
             <h2 className="font-display text-lg font-semibold">Operational units</h2>

@@ -36,6 +36,10 @@ export async function createExpense(
   const supabase = getSupabase()
   if (!supabase) return { error: 'Supabase is not configured.' }
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
   const { error } = await supabase.from('expenses').insert({
     organization_id: branch.organization_id,
     business_id: branch.business_id,
@@ -44,6 +48,7 @@ export async function createExpense(
     description: input.description.trim(),
     amount_minor: input.amountMinor,
     expense_date: input.expenseDate,
+    created_by: user?.id ?? null,
   })
 
   return { error: error?.message ?? null }
@@ -54,4 +59,21 @@ export async function sumExpensesMinor(branchId: string, from: string, to: strin
   if (result.error || !result.data) return { total: 0, error: result.error }
   const total = result.data.reduce((s, e) => s + e.amount_minor, 0)
   return { total, error: null }
+}
+
+export type OrgExpenseRow = ExpenseRow & {
+  branch_id: string
+  branch_name: string
+  created_at: string
+}
+
+export async function fetchOrgRecentExpenses(limit = 30) {
+  const supabase = getSupabase()
+  if (!supabase) return { data: null, error: 'Supabase is not configured.' }
+
+  const { data, error } = await supabase.rpc('list_org_recent_expenses', {
+    p_limit: limit,
+  })
+
+  return { data: data as OrgExpenseRow[] | null, error: error?.message ?? null }
 }

@@ -8,6 +8,7 @@ import { Input } from '@/core/ui/Input'
 import { useToast } from '@/core/ui/Toast'
 import { parseMajorToMinor } from '@/lib/money'
 import type { BusinessDivision } from '@/types/domain'
+import { cn } from '@/lib/utils'
 
 type Props = {
   onCreated?: () => void
@@ -67,11 +68,15 @@ export function AddServiceForm({ onCreated, compact }: Props) {
 
   return (
     <div
-      className={
-        compact
-          ? 'space-y-3 rounded-lg border border-dashed border-[var(--color-border)] bg-[var(--color-ivory)]/50 p-4'
-          : 'space-y-4'
-      }
+      className={cn(
+        compact &&
+          'space-y-3 rounded-lg border border-dashed p-4',
+        compact && branch.division === 'hotel' && 'hotel-form-inset',
+        compact &&
+          branch.division !== 'hotel' &&
+          'border-[var(--color-border)] bg-[var(--color-ivory)]/50',
+        !compact && 'space-y-4',
+      )}
     >
       {!compact ? (
         <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-600">

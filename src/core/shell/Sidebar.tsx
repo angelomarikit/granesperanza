@@ -107,10 +107,10 @@ export function Sidebar({
               onClick={onNavigate}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-olive)]',
+                  'flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]',
                   isActive
-                    ? 'bg-[var(--color-olive)] text-white'
-                    : 'text-[var(--color-espresso)] hover:bg-[var(--color-ivory)]',
+                    ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] shadow-sm'
+                    : 'text-[var(--color-espresso)] hover:bg-[var(--hotel-gold-light,var(--color-ivory))]',
                   !showLabels && 'justify-center px-2',
                 )
               }

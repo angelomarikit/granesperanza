@@ -20,6 +20,8 @@ import { CustomersPage } from '@/pages/CustomersPage'
 import { DesignReferencePage } from '@/pages/DesignReferencePage'
 import { InternalDashboardPage } from '@/pages/InternalDashboardPage'
 import { InventoryPage } from '@/pages/InventoryPage'
+import { PosLayout } from '@/domains/pos/PosLayout'
+import { PosExpensesPage } from '@/domains/pos/PosExpensesPage'
 import { PosPage } from '@/pages/PosPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { PublicLayout } from '@/public/layout/PublicLayout'
@@ -65,7 +67,10 @@ export function AppRouter() {
           <Route path="catalog" element={<CatalogPage />} />
           <Route path="inventory" element={<InventoryPage />} />
           <Route path="customers" element={<CustomersPage />} />
-          <Route path="pos" element={<PosPage />} />
+          <Route path="pos" element={<PosLayout />}>
+            <Route index element={<PosPage />} />
+            <Route path="expenses" element={<PosExpensesPage />} />
+          </Route>
           <Route path="attendance" element={<AttendancePage />} />
           <Route path="expenses" element={<ExpensesPage />} />
           <Route path="payroll" element={<PayrollPage />} />

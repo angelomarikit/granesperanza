@@ -6,6 +6,7 @@ import { AddServiceForm } from '@/domains/catalog/AddServiceForm'
 import { fetchCatalogItems, type CatalogItemRow } from '@/core/data/catalog'
 import { chargeSaleToRoom, fetchChargeableStays } from '@/core/data/hotel-allocation'
 import { fetchCustomers } from '@/core/data/customers'
+import { fetchStockBalances } from '@/core/data/inventory'
 import { checkoutSale, fetchRecentSales } from '@/core/data/sales'
 import { useActiveBranch } from '@/core/hooks/useActiveBranch'
 import { useWorkspace } from '@/core/scope/WorkspaceProvider'
@@ -15,6 +16,8 @@ import { EmptyState, ErrorState, LoadingState } from '@/core/ui/PageStates'
 import { Select } from '@/core/ui/Select'
 import { useToast } from '@/core/ui/Toast'
 import { ChargeableRoomPicker } from '@/domains/pos/ChargeableRoomPicker'
+import { PosClientsPanel } from '@/domains/pos/PosClientsPanel'
+import { PosInventoryPanel } from '@/domains/pos/PosInventoryPanel'
 import { PosOperationsHeader } from '@/domains/pos/PosOperationsHeader'
 import { posProfileForDivision } from '@/domains/pos/pos-division-config'
 import { formatMinorUnits } from '@/lib/money'
@@ -85,6 +88,12 @@ export function PosPage() {
     enabled: Boolean(branch?.id),
   })
 
+  const inventoryQuery = useQuery({
+    queryKey: ['inventory', branch?.id],
+    queryFn: () => fetchStockBalances(branch!.id),
+    enabled: Boolean(branch?.id),
+  })
+
   const totalMinor = useMemo(
     () => cart.reduce((sum, line) => sum + line.unit_price_minor * line.quantity, 0),
     [cart],
@@ -136,6 +145,11 @@ export function PosPage() {
     onError: (err: Error) => push(err.message, 'danger'),
   })
 
+  const shelfItems = useMemo(
+    () => (catalogQuery.data?.data ?? []).filter((i) => !i.track_inventory),
+    [catalogQuery.data?.data],
+  )
+
   function addToCart(item: CatalogItemRow) {
     setCart((prev) => {
       const existing = prev.find((l) => l.id === item.id)
@@ -159,10 +173,10 @@ export function PosPage() {
   const chargeable = chargeableQuery.data?.data ?? []
 
   const panelClass = cn(
-    'space-y-4 rounded-[var(--ops-radius,10px)] border p-4 sm:p-5',
+    'space-y-4 rounded-[var(--ops-radius,10px)] p-4 sm:p-5',
     isHotelWorkspace
-      ? 'border-[var(--hotel-border)] bg-[var(--hotel-surface)]'
-      : 'border-[var(--ops-border,var(--color-border))] bg-[var(--ops-surface,white)]',
+      ? 'hotel-ops-card hotel-ops-card-accent'
+      : 'border border-[var(--ops-border,var(--color-border))] bg-[var(--ops-surface,white)]',
   )
 
   const sectionHeadingClass = cn(
@@ -170,24 +184,8 @@ export function PosPage() {
     isHotelWorkspace ? 'text-[var(--hotel-text-muted)]' : 'text-[var(--ops-text-muted,var(--color-text-muted))]',
   )
 
-  const divisionDataAttr =
-    profile.theme === 'hotel-ops'
-      ? ({ 'data-hotel-ops': true } as const)
-      : profile.theme
-        ? ({ [`data-${profile.theme}`]: true } as Record<string, boolean>)
-        : {}
-
   return (
-    <div
-      {...divisionDataAttr}
-      className={cn(
-        'space-y-5',
-        profile.fullBleed && '-m-[var(--content-padding)] min-h-full p-4 md:p-5 lg:p-6',
-        isHotelWorkspace && 'bg-[var(--hotel-bg)]',
-        profile.theme === 'salon-ops' && 'bg-[var(--ops-bg)]',
-        profile.theme === 'reception-ops' && 'bg-[var(--ops-bg)]',
-      )}
-    >
+    <div className="space-y-5">
       <PosOperationsHeader
         profile={profile}
         branchName={branch.name}
@@ -209,7 +207,7 @@ export function PosPage() {
                   No items yet — add a service below or use Catalog.
                 </li>
               ) : null}
-              {items.map((item) => (
+              {shelfItems.map((item) => (
                 <li
                   key={item.id}
                   className={cn(
@@ -282,19 +280,6 @@ export function PosPage() {
             </ul>
           )}
 
-          {paymentMethod !== 'room_charge' ? (
-            <Select
-              label={branch.division === 'reception_events' ? 'Client (recommended)' : 'Customer (optional)'}
-              name="customer"
-              value={customerId}
-              onChange={(e) => setCustomerId(e.target.value)}
-              options={[
-                { value: '', label: branch.division === 'reception_events' ? 'Unnamed walk-in' : 'Walk-in' },
-                ...customers.map((c) => ({ value: c.id, label: c.full_name })),
-              ]}
-            />
-          ) : null}
-
           <PaymentMethodPicker
             isHotel={isHotelWorkspace}
             canChargeToRoom={canChargeToRoom}
@@ -344,9 +329,10 @@ export function PosPage() {
           <Button
             type="button"
             className={cn(
-              'w-full',
-              (isHotelWorkspace || profile.theme === 'salon-ops') &&
-                '!bg-[var(--hotel-primary,var(--ops-primary))] hover:opacity-95',
+              'w-full border-0',
+              isHotelWorkspace &&
+                '!bg-[var(--hotel-primary)] !text-white shadow-[var(--hotel-shadow)] hover:!bg-[var(--hotel-primary-mid)]',
+              profile.theme === 'salon-ops' && '!bg-[var(--ops-primary)] hover:opacity-95',
             )}
             disabled={checkoutMutation.isPending || cart.length === 0}
             onClick={() => checkoutMutation.mutate()}
@@ -355,6 +341,47 @@ export function PosPage() {
           </Button>
         </section>
       </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section className={panelClass}>
+          <h2 className={sectionHeadingClass}>Client database</h2>
+          <PosClientsPanel
+            customers={customers}
+            loading={customersQuery.isLoading}
+            selectedId={customerId}
+            onSelect={setCustomerId}
+          />
+        </section>
+        <section className={panelClass}>
+          <h2 className={sectionHeadingClass}>Inventory (optional)</h2>
+          <PosInventoryPanel
+            catalog={items}
+            balances={inventoryQuery.data?.data ?? []}
+            loading={inventoryQuery.isLoading}
+            onAdd={addToCart}
+          />
+        </section>
+      </div>
+
+      <Link
+        to="/internal/pos/expenses"
+        className={cn(
+          'block rounded-[10px] border px-4 py-4 transition hover:shadow-sm',
+          isHotelWorkspace
+            ? 'hotel-ops-card border-[var(--hotel-primary)] bg-[var(--hotel-gold-light)]'
+            : 'border-[var(--color-border)] bg-white',
+        )}
+      >
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--hotel-primary,var(--color-primary))]">
+          Business expenses
+        </p>
+        <p className="mt-1 text-sm text-[var(--hotel-text-muted,var(--color-text-muted))]">
+          Full expense register for this branch — categories, history, and period totals tied to reports.
+        </p>
+        <span className="mt-2 inline-block text-sm font-semibold text-[var(--hotel-primary,var(--color-primary))]">
+          Open POS expenses →
+        </span>
+      </Link>
 
       <section className={cn(panelClass, 'space-y-4')}>
         <h2 className="text-base font-semibold text-[var(--hotel-text,var(--ops-text))]">Recent sales</h2>

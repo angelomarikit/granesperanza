@@ -162,18 +162,40 @@
     }
   }
 
+  [data-workspace-theme='hotel'] {
+    --color-primary: #b69b72;
+    --color-primary-muted: #9d8460;
+    --color-primary-foreground: #ffffff;
+    --color-olive: #b69b72;
+    --color-olive-muted: #9d8460;
+    --color-ivory: #fdfbf7;
+    --color-border: #ebe3d6;
+    --hotel-gold-light: #f5efe6;
+    accent-color: #b69b72;
+  }
+
+  [data-workspace-theme='hotel'] aside[aria-label='Primary'] {
+    background: #ffffff;
+  }
+
   [data-hotel-ops] {
-    --hotel-primary: #193c32;
-    --hotel-primary-mid: #284e3e;
-    --hotel-bg: #f3f2ed;
+    /* Logo-aligned gold & white (see docs/design/brand-approved.md) */
+    --hotel-primary: #b69b72;
+    --hotel-primary-mid: #9d8460;
+    --hotel-primary-deep: #7a6346;
+    --hotel-bg: #fdfbf7;
     --hotel-surface: #ffffff;
-    --hotel-text: #24372e;
-    --hotel-text-muted: #747d74;
-    --hotel-text-on-dark: #e8ede9;
-    --hotel-text-muted-on-dark: #a8b5ad;
-    --hotel-champagne: #dcbf80;
-    --hotel-border: #dedfd8;
+    --hotel-text: #29241f;
+    --hotel-text-muted: #6b6358;
+    --hotel-text-on-dark: #ffffff;
+    --hotel-text-muted-on-dark: rgba(255, 255, 255, 0.9);
+    --hotel-gold-light: #f5efe6;
+    --hotel-gold-ring: #e8dcc8;
+    --hotel-champagne: #ffffff;
+    --hotel-border: #ebe3d6;
     --hotel-radius: 10px;
+    --hotel-banner: linear-gradient(118deg, #d4bc94 0%, #b69b72 42%, #a08255 100%);
+    --hotel-shadow: 0 4px 14px rgba(166, 130, 85, 0.22);
     font-family: 'Inter', 'Manrope', system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
     background-color: var(--hotel-bg);
@@ -182,6 +204,33 @@
 
   [data-hotel-ops] .hotel-tabular {
     font-variant-numeric: tabular-nums;
+  }
+
+  [data-hotel-ops] .hotel-ops-banner {
+    background: var(--hotel-surface);
+    color: var(--hotel-text);
+    box-shadow: var(--hotel-shadow);
+    border: 1px solid var(--hotel-border);
+    border-left: 4px solid var(--hotel-primary);
+  }
+
+  [data-hotel-ops] .hotel-ops-card {
+    background: var(--hotel-surface);
+    border: 1px solid var(--hotel-border);
+    box-shadow: 0 1px 3px rgba(182, 155, 114, 0.08);
+  }
+
+  [data-hotel-ops] .hotel-ops-card-accent {
+    border-top: 3px solid var(--hotel-primary);
+  }
+
+  [data-hotel-ops] input[type='checkbox'] {
+    accent-color: var(--hotel-primary);
+  }
+
+  [data-hotel-ops] .hotel-form-inset {
+    border-color: var(--hotel-gold-ring);
+    background: var(--hotel-gold-light);
   }
 
   [data-salon-ops] {

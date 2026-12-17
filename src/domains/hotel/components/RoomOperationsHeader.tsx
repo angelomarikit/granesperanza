@@ -13,8 +13,10 @@ function formatOperationalDate(iso: string) {
 function StatItem({ value, label }: { value: string | number; label: string }) {
   return (
     <div className="flex flex-col gap-0.5 px-4 first:pl-0">
-      <span className="hotel-tabular text-2xl font-semibold leading-none text-white">{value}</span>
-      <span className="text-[11px] font-medium tracking-wide text-[var(--hotel-text-muted-on-dark)]">
+      <span className="hotel-tabular text-2xl font-semibold leading-none text-[var(--hotel-primary-deep)]">
+        {value}
+      </span>
+      <span className="text-[11px] font-medium tracking-wide text-[var(--hotel-text-muted)]">
         {label}
       </span>
     </div>
@@ -31,32 +33,32 @@ export function RoomOperationsHeader({
   const pct = Math.min(100, Math.max(0, stats.occupancy_rate))
 
   return (
-    <header className="rounded-[var(--hotel-radius)] bg-[var(--hotel-primary)] px-5 py-4 text-[var(--hotel-text-on-dark)] shadow-[0_2px_8px_rgba(25,60,50,0.2)] md:px-6 md:py-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <header className="hotel-ops-banner overflow-hidden rounded-[var(--hotel-radius)]">
+      <div className="border-b border-[var(--hotel-gold-ring)] bg-[var(--hotel-gold-light)] px-5 py-2 md:px-6">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--hotel-primary-mid)]">
+          Boutique operations · {formatOperationalDate(onDate)}
+        </p>
+      </div>
+      <div className="flex flex-col gap-4 px-5 py-4 md:px-6 md:py-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--hotel-text-muted-on-dark)]">
-            Boutique operations
-          </p>
-          <h1 className="text-xl font-semibold tracking-tight text-white md:text-[1.35rem]">
+          <h1 className="font-[family-name:var(--font-serif)] text-2xl font-semibold tracking-tight text-[var(--hotel-primary-deep)] md:text-[1.5rem]">
             Room Management
           </h1>
-          <p className="text-sm text-[var(--hotel-text-muted-on-dark)]">
-            {formatOperationalDate(onDate)}
+          <p className="text-sm text-[var(--hotel-text-muted)]">
+            Occupancy and guest flow for fourteen rooms.
           </p>
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-3 lg:max-w-2xl lg:items-end">
           <div className="flex w-full flex-wrap items-end justify-between gap-4 lg:justify-end">
             <div className="flex flex-col items-start lg:items-end">
-              <span className="hotel-tabular text-3xl font-semibold leading-none text-white">
+              <span className="hotel-tabular text-3xl font-semibold leading-none text-[var(--hotel-primary)]">
                 {pct}%
               </span>
-              <span className="text-[11px] font-medium text-[var(--hotel-text-muted-on-dark)]">
-                Occupancy
-              </span>
+              <span className="text-[11px] font-medium text-[var(--hotel-text-muted)]">Occupancy</span>
             </div>
-            <div className="h-10 w-px shrink-0 bg-white/15 max-lg:hidden" aria-hidden />
-            <div className="flex flex-wrap divide-x divide-white/15 max-lg:w-full">
+            <div className="h-10 w-px shrink-0 bg-[var(--hotel-gold-ring)] max-lg:hidden" aria-hidden />
+            <div className="flex flex-wrap divide-x divide-[var(--hotel-gold-ring)] max-lg:w-full">
               <StatItem value={stats.available} label="Available" />
               <StatItem value={stats.occupied} label="Occupied" />
               <StatItem value={stats.reserved} label="Reserved" />
@@ -64,9 +66,9 @@ export function RoomOperationsHeader({
             </div>
           </div>
 
-          <div className="h-1 w-full max-w-md overflow-hidden rounded-sm bg-white/10">
+          <div className="h-1.5 w-full max-w-md overflow-hidden rounded-sm bg-[var(--hotel-gold-ring)]">
             <div
-              className="h-full rounded-sm bg-[var(--hotel-champagne)] transition-all duration-500"
+              className="h-full rounded-sm bg-[var(--hotel-primary)] transition-all duration-500"
               style={{ width: `${pct}%` }}
               role="progressbar"
               aria-valuenow={pct}

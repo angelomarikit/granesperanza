@@ -36,7 +36,7 @@ export function RoomBoardToolbar({
   onTypeFilterChange: (v: string) => void
 }) {
   return (
-    <div className="rounded-[var(--hotel-radius)] border border-[var(--hotel-border)] bg-[var(--hotel-surface)] px-4 py-3 shadow-[0_1px_2px_rgba(36,55,46,0.04)]">
+    <div className="hotel-ops-card rounded-[var(--hotel-radius)] px-4 py-3">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-baseline gap-2">
           <h2 className="text-base font-semibold text-[var(--hotel-text)]">Room Board</h2>

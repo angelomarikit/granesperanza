@@ -1946,6 +1946,19 @@ export type Database = {
         }
         Returns: number
       }
+      list_org_recent_expenses: {
+        Args: { p_limit?: number }
+        Returns: {
+          id: string
+          branch_id: string
+          branch_name: string
+          category: string
+          description: string
+          amount_minor: number
+          expense_date: string
+          created_at: string
+        }[]
+      }
       my_capabilities: { Args: Record<PropertyKey, never>; Returns: string[] }
       post_sale_refund: {
         Args: {

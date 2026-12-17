@@ -19,7 +19,7 @@ Owners should not need to specify typography and hex codes per page. Agents deri
 |----------|-------------------|------|-------------|
 | Salon & Clinic | `salon_clinic` | Olive / ivory internal brand | Service retail, walk-in customer, appointments tie-in |
 | Reception & Events | `reception_events` | Espresso + champagne accent | Event packages, deposits, venue add-ons |
-| Hotel | `hotel` | Forest green ops (`data-hotel-ops` in `index.css`) | Guest folio, charge-to-room, in-house retail |
+| Hotel | `hotel` | Monochrome gold & white — [`hotel-gold-monochrome.md`](hotel-gold-monochrome.md), `data-workspace-theme="hotel"` + `data-hotel-ops` | Guest folio, charge-to-room, in-house retail |
 
 ## Module rules (apply without extra owner spec)
 
@@ -30,6 +30,12 @@ Owners should not need to specify typography and hex codes per page. Agents deri
 | **Hotel** | Dark ops header, tabular totals | **Charge to room** (occupied stays grid), then cash/card | Link to Room Management |
 | **Salon** | Compact olive ops bar | Cash/card; optional charge-to-room when hotel stays exist | Customer, service duration on catalog lines |
 | **Reception** | Espresso ops bar | Cash/card/transfer for event settlement | Customer required for named events |
+
+**All divisions — POS lower row (live Supabase):**
+
+- **Client database** — search, select for sale, quick create (`customers`).
+- **Inventory (optional)** — tracked SKUs + on-hand from `stock_balances`; services without tracking stay in catalog only.
+- **Expenses tab** — `/internal/pos/expenses` per branch/division (salon, reception, hotel), same `expenses` table + division categories.
 
 Implementation: `src/domains/pos/pos-division-config.ts` + `PosPage.tsx`.
 

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { BedDouble, Calendar, Coins, PartyPopper, Scissors } from 'lucide-react'
+import { BedDouble, Calendar, Coins, PartyPopper, Receipt, Scissors } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useMemo } from 'react'
 
@@ -26,6 +26,7 @@ function divisionCards(
   metrics: {
     net_sales_minor: number
     collections_minor: number
+    expenses_minor?: number
     appointments_total: number
     reception_inquiries: number
     hotel_occupied_room_nights: number
@@ -49,6 +50,12 @@ function divisionCards(
       label="Collections (MTD)"
       value={money(metrics?.collections_minor)}
       icon={Coins}
+    />,
+    <KpiStatCard
+      key="expenses"
+      label="Expenses (MTD)"
+      value={money(metrics?.expenses_minor)}
+      icon={Receipt}
     />,
   ]
 
@@ -145,6 +152,7 @@ export function InternalDashboardPage() {
     () => ({
       net_sales_minor: series.reduce((s, d) => s + d.salesMinor, 0),
       collections_minor: series.reduce((s, d) => s + d.collectionsMinor, 0),
+      expenses_minor: series.reduce((s, d) => s + d.expensesMinor, 0),
       appointments_total: series.reduce((s, d) => s + d.appointments, 0),
       reception_inquiries: series.reduce((s, d) => s + d.inquiries, 0),
       hotel_occupied_room_nights: series.reduce((s, d) => s + d.hotelNights, 0),

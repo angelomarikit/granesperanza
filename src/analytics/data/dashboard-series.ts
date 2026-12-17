@@ -7,6 +7,7 @@ export type DashboardDayPoint = {
   label: string
   salesMinor: number
   collectionsMinor: number
+  expensesMinor: number
   appointments: number
   inquiries: number
   hotelNights: number
@@ -35,6 +36,7 @@ function emptySeries(from: string, to: string): DashboardDayPoint[] {
       label: shortLabel(d),
       salesMinor: 0,
       collectionsMinor: 0,
+      expensesMinor: 0,
       appointments: 0,
       inquiries: 0,
       hotelNights: 0,
@@ -67,7 +69,7 @@ export async function fetchBranchDashboardSeries(
     if (row) row[field] = (row[field] as number) + n
   }
 
-  const [salesRes, paymentsRes, apptRes, inquiryRes, staysRes] = await Promise.all([
+  const [salesRes, paymentsRes, apptRes, inquiryRes, expensesRes, staysRes] = await Promise.all([
     supabase
       .from('sales')
       .select('posted_at, total_minor')
@@ -95,6 +97,12 @@ export async function fetchBranchDashboardSeries(
       .gte('created_at', fromIso)
       .lt('created_at', toExclusive),
     supabase
+      .from('expenses')
+      .select('expense_date, amount_minor')
+      .eq('branch_id', branchId)
+      .gte('expense_date', from)
+      .lte('expense_date', to),
+    supabase
       .from('hotel_stays')
       .select('check_in, check_out, status')
       .eq('branch_id', branchId)
@@ -104,6 +112,7 @@ export async function fetchBranchDashboardSeries(
   const firstError =
     salesRes.error?.message ??
     paymentsRes.error?.message ??
+    expensesRes.error?.message ??
     apptRes.error?.message ??
     inquiryRes.error?.message ??
     staysRes.error?.message
@@ -116,6 +125,10 @@ export async function fetchBranchDashboardSeries(
 
   for (const row of paymentsRes.data ?? []) {
     bump(manilaDateKey(row.created_at), 'collectionsMinor', row.amount_minor ?? 0)
+  }
+
+  for (const row of expensesRes.data ?? []) {
+    bump(row.expense_date, 'expensesMinor', row.amount_minor ?? 0)
   }
 
   for (const row of apptRes.data ?? []) {

@@ -59,11 +59,11 @@ export function WorkspaceSwitcher({ className }: { className?: string }) {
         onClick={() => !single && setOpen((v) => !v)}
         className={cn(
           'inline-flex w-full min-w-[12rem] items-center gap-2.5 rounded-[10px] border border-[var(--color-border)] bg-white px-3 py-2.5 text-left shadow-sm transition-colors',
-          !single && 'hover:border-[var(--color-olive)]/40 hover:bg-[var(--color-ivory)]',
+          !single && 'hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-ivory)]',
           single && 'cursor-default opacity-95',
         )}
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--color-ivory)] text-[var(--color-olive)]">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--hotel-gold-light,var(--color-ivory))] text-[var(--color-primary)]">
           <Building2 className="h-4 w-4" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
@@ -104,7 +104,7 @@ export function WorkspaceSwitcher({ className }: { className?: string }) {
                   className={cn(
                     'flex w-full items-center gap-3 rounded-[8px] px-3 py-2.5 text-left transition-colors',
                     selected
-                      ? 'bg-[var(--color-olive)]/10 text-[var(--color-espresso)]'
+                      ? 'bg-[var(--hotel-gold-light,var(--color-ivory))] text-[var(--color-espresso)]'
                       : 'hover:bg-[var(--color-ivory)]',
                   )}
                 >
@@ -115,7 +115,7 @@ export function WorkspaceSwitcher({ className }: { className?: string }) {
                     </span>
                   </span>
                   {selected ? (
-                    <Check className="h-4 w-4 shrink-0 text-[var(--color-olive)]" aria-hidden />
+                    <Check className="h-4 w-4 shrink-0 text-[var(--color-primary)]" aria-hidden />
                   ) : null}
                 </button>
               </li>
