@@ -19,6 +19,19 @@ const raw = execSync(
 )
 const rows = JSON.parse(raw.trim())
 
+/** Not priced in xlsx — owner rate ₱399/session (see m28). */
+const YPC_SESSION_EXTRAS = [
+  { sku: 'SAL-LIPO-CAVITATION', name: 'Lipo Cavitation', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-SLIMMING-ION', name: 'Slimming Ion', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-SLIMMING-BED', name: 'Slimming Bed', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-ACNE-LASER', name: 'Acne Laser', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-DIAMOND-PEEL', name: 'Diamond Peel', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-BLEACHING-MASK', name: 'Bleaching Mask', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-BLEACHING-SCRUB', name: 'Bleaching Scrub', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-GALVANIC', name: 'Galvanic', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-LED-FACE-MASK', name: 'LED Face Mask', priceMinor: 39900, durationMinutes: 60 },
+]
+
 const FOLLOW_ON = new Set([
   '3+1 session treatments',
   '3+3 session treatments',
@@ -204,11 +217,23 @@ function parentLooksLikePackage(parent) {
   return !parent.toLowerCase().includes('session treatments')
 }
 
-function toTs(items) {
-  const lines = items.map(
-    (i) =>
-      `  { sku: ${JSON.stringify(i.sku)}, name: ${JSON.stringify(i.name)}, priceMinor: ${i.priceMinor}, durationMinutes: ${i.durationMinutes} },`,
-  )
+function itemLine(i) {
+  return `  { sku: ${JSON.stringify(i.sku)}, name: ${JSON.stringify(i.name)}, priceMinor: ${i.priceMinor}, durationMinutes: ${i.durationMinutes} },`
+}
+
+function toTs(sheetItems, extras) {
+  const extraSkus = new Set(extras.map((e) => e.sku))
+  const base = sheetItems.filter((i) => !extraSkus.has(i.sku))
+  const rfIdx = base.findIndex((i) => i.sku === 'SAL-RADIO-FREQUENCY')
+  const catalogLines =
+    rfIdx >= 0
+      ? [
+          ...base.slice(0, rfIdx + 1).map(itemLine),
+          '  ...SALON_YOUR_PERFECT_CHOICE_SESSION_EXTRAS,',
+          ...base.slice(rfIdx + 1).map(itemLine),
+        ]
+      : [...base.map(itemLine), '  ...SALON_YOUR_PERFECT_CHOICE_SESSION_EXTRAS,']
+
   return `/** Generated from CLINIC sheet — run \`node scripts/generate-salon-pricelist.mjs\` to refresh. */
 export type SalonPricelistItem = {
   sku: string
@@ -217,21 +242,13 @@ export type SalonPricelistItem = {
   durationMinutes: number
 }
 
-/** Pending owner prices (not in v1): Lipo Cavitation, Slimming Ion, Slimming Bed, Acne Laser, Diamond Peel, Bleaching Mask, Bleaching Scrub, Galvanic, LED Face Mask */
-export const SALON_PRICELIST_PENDING_SKUS = [
-  'SAL-LIPO-CAVITATION',
-  'SAL-SLIMMING-ION',
-  'SAL-SLIMMING-BED',
-  'SAL-ACNE-LASER',
-  'SAL-DIAMOND-PEEL',
-  'SAL-BLEACHING-MASK',
-  'SAL-BLEACHING-SCRUB',
-  'SAL-GALVANIC',
-  'SAL-LED-FACE-MASK',
-] as const
+/** Your Perfect Choice — per-session items not priced in xlsx (owner: ₱399/session each). */
+export const SALON_YOUR_PERFECT_CHOICE_SESSION_EXTRAS: SalonPricelistItem[] = [
+${extras.map(itemLine).join('\n')}
+]
 
 export const SALON_PRICELIST_CATALOG: SalonPricelistItem[] = [
-${lines.join('\n')}
+${catalogLines.join('\n')}
 ]
 `
 }
@@ -292,14 +309,19 @@ on conflict (branch_id, sku) do update set
 `
 }
 
-const items = parseRows()
-console.log(`Parsed ${items.length} catalog items`)
+const sheetItems = parseRows()
+console.log(
+  `Parsed ${sheetItems.length} sheet rows (+ ${YPC_SESSION_EXTRAS.length} YPC extras in catalog TS; see m28 migration)`,
+)
 
 mkdirSync(join(root, 'src/domains/salon/data'), { recursive: true })
-writeFileSync(join(root, 'src/domains/salon/data/salon-pricelist-catalog.ts'), toTs(items))
+writeFileSync(
+  join(root, 'src/domains/salon/data/salon-pricelist-catalog.ts'),
+  toTs(sheetItems, YPC_SESSION_EXTRAS),
+)
 writeFileSync(
   join(root, 'supabase/migrations/20251221110000_m27_salon_pricelist_seed.sql'),
-  toMigration(items),
+  toMigration(sheetItems),
 )
 
 console.log('Wrote salon-pricelist-catalog.ts and m27 migration')

@@ -6,8 +6,8 @@ Owner spreadsheet: **GRAN ESPERANZA - PRICELIST & SERVICES.xlsx**, sheet **CLINI
 
 Canonical generated list:
 
-- [`src/domains/salon/data/salon-pricelist-catalog.ts`](../../src/domains/salon/data/salon-pricelist-catalog.ts) — 52 priced services (v1)
-- Seed migration: [`supabase/migrations/20251221110000_m27_salon_pricelist_seed.sql`](../../supabase/migrations/20251221110000_m27_salon_pricelist_seed.sql)
+- [`src/domains/salon/data/salon-pricelist-catalog.ts`](../../src/domains/salon/data/salon-pricelist-catalog.ts) — CLINIC sheet + 9 Your Perfect Choice session extras @ ₱399 (61 services total)
+- Seed migrations: [`m27`](../../supabase/migrations/20251221110000_m27_salon_pricelist_seed.sql), [`m28`](../../supabase/migrations/20251221120000_m28_salon_ypc_session_extras.sql)
 
 Regenerate after spreadsheet changes:
 
@@ -32,18 +32,6 @@ Every row is upserted for **`salon_main`** and **`salon_sm`** (`on conflict (bra
 - **POS** (`fetchCatalogItems`): shows price from `unit_price_minor`.
 - **Booking** (`SalonBookingForm`): service dropdown shows **name · duration** only (no price).
 
-## Pending (no price in spreadsheet)
+## Your Perfect Choice session extras (not in xlsx)
 
-Waiting on owner prices before seeding (`SALON_PRICELIST_PENDING_SKUS` in catalog TS):
-
-1. Lipo Cavitation  
-2. Slimming Ion  
-3. Slimming Bed  
-4. Acne Laser  
-5. Diamond Peel  
-6. Bleaching Mask  
-7. Bleaching Scrub  
-8. Galvanic  
-9. LED Face Mask  
-
-Ship as **m28** (or extend catalog + re-run generator) when prices are provided.
+Nine services seeded at **₱399 per session** via `SALON_YOUR_PERFECT_CHOICE_SESSION_EXTRAS` in catalog TS and migration **m28** (Lipo Cavitation, Slimming Ion, Slimming Bed, Acne Laser, Diamond Peel, Bleaching Mask, Bleaching Scrub, Galvanic, LED Face Mask).

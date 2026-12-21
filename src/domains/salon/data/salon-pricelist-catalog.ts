@@ -6,18 +6,18 @@ export type SalonPricelistItem = {
   durationMinutes: number
 }
 
-/** Pending owner prices (not in v1): Lipo Cavitation, Slimming Ion, Slimming Bed, Acne Laser, Diamond Peel, Bleaching Mask, Bleaching Scrub, Galvanic, LED Face Mask */
-export const SALON_PRICELIST_PENDING_SKUS = [
-  'SAL-LIPO-CAVITATION',
-  'SAL-SLIMMING-ION',
-  'SAL-SLIMMING-BED',
-  'SAL-ACNE-LASER',
-  'SAL-DIAMOND-PEEL',
-  'SAL-BLEACHING-MASK',
-  'SAL-BLEACHING-SCRUB',
-  'SAL-GALVANIC',
-  'SAL-LED-FACE-MASK',
-] as const
+/** Your Perfect Choice — per-session items not priced in xlsx (owner: ₱399/session each). */
+export const SALON_YOUR_PERFECT_CHOICE_SESSION_EXTRAS: SalonPricelistItem[] = [
+  { sku: 'SAL-LIPO-CAVITATION', name: 'Lipo Cavitation', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-SLIMMING-ION', name: 'Slimming Ion', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-SLIMMING-BED', name: 'Slimming Bed', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-ACNE-LASER', name: 'Acne Laser', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-DIAMOND-PEEL', name: 'Diamond Peel', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-BLEACHING-MASK', name: 'Bleaching Mask', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-BLEACHING-SCRUB', name: 'Bleaching Scrub', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-GALVANIC', name: 'Galvanic', priceMinor: 39900, durationMinutes: 60 },
+  { sku: 'SAL-LED-FACE-MASK', name: 'LED Face Mask', priceMinor: 39900, durationMinutes: 60 },
+]
 
 export const SALON_PRICELIST_CATALOG: SalonPricelistItem[] = [
   { sku: "SAL-PIMPLE-INJECTION", name: "Pimple Injection", priceMinor: 20000, durationMinutes: 60 },
@@ -27,6 +27,7 @@ export const SALON_PRICELIST_CATALOG: SalonPricelistItem[] = [
   { sku: "SAL-YOUR-PERFECT-CHOICE-25-SESSION-TREATMENTS-PA", name: "Your Perfect Choice — 25 Session Treatments (Package)", priceMinor: 399900, durationMinutes: 120 },
   { sku: "SAL-YOUR-PERFECT-CHOICE-50-SESSION-TREATMENTS-PA", name: "Your Perfect Choice — 50 Session Treatments (Package)", priceMinor: 750000, durationMinutes: 120 },
   { sku: "SAL-RADIO-FREQUENCY", name: "Radio Frequency", priceMinor: 39900, durationMinutes: 60 },
+  ...SALON_YOUR_PERFECT_CHOICE_SESSION_EXTRAS,
   { sku: "SAL-LEMON-BOTTLE-FAT-MELTING-PACKAGE", name: "Lemon Bottle (Fat Melting) — Package", priceMinor: 1500000, durationMinutes: 120 },
   { sku: "SAL-LEMON-BOTTLE-FAT-MELTING-PER-SESSION", name: "Lemon Bottle (Fat Melting) — Per Session", priceMinor: 500000, durationMinutes: 60 },
   { sku: "SAL-SNOW-WHITE-UNDERARM-PACKAGE", name: "Snow White Underarm — Package", priceMinor: 399900, durationMinutes: 120 },
