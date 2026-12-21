@@ -64,7 +64,6 @@ export async function fetchPublicStaff(branchCode: string) {
 export async function bookSalonAppointment(input: {
   branchCode: string
   serviceId: string
-  staffUserId: string
   startAtIso: string
   fullName: string
   email: string
@@ -75,7 +74,7 @@ export async function bookSalonAppointment(input: {
   const { data, error } = await supabase.rpc('public_book_salon_appointment', {
     p_branch_code: input.branchCode,
     p_service_id: input.serviceId,
-    p_staff_user_id: input.staffUserId,
+    p_staff_user_id: null,
     p_start_at: input.startAtIso,
     p_full_name: input.fullName,
     p_email: input.email,

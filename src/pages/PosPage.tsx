@@ -19,6 +19,7 @@ import { ChargeableRoomPicker } from '@/domains/pos/ChargeableRoomPicker'
 import { PosClientsPanel } from '@/domains/pos/PosClientsPanel'
 import { PosInventoryPanel } from '@/domains/pos/PosInventoryPanel'
 import { PosOperationsHeader } from '@/domains/pos/PosOperationsHeader'
+import { HotelPosCheckout } from '@/domains/pos/hotel/HotelPosCheckout'
 import { posProfileForDivision } from '@/domains/pos/pos-division-config'
 import { formatMinorUnits } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -64,34 +65,36 @@ export function PosPage() {
     }
   }, [branch?.division, canChargeToRoom, searchParams])
 
+  const salonPosEnabled = Boolean(branch?.id) && branch?.division !== 'hotel'
+
   const chargeableQuery = useQuery({
     queryKey: ['chargeable-stays', hotelBranchId],
     queryFn: () => fetchChargeableStays(hotelBranchId!),
-    enabled: Boolean(hotelBranchId),
+    enabled: Boolean(hotelBranchId) && branch?.division !== 'hotel',
   })
 
   const catalogQuery = useQuery({
     queryKey: ['catalog', branch?.id],
     queryFn: () => fetchCatalogItems(branch!.id),
-    enabled: Boolean(branch?.id),
+    enabled: salonPosEnabled,
   })
 
   const customersQuery = useQuery({
     queryKey: ['customers', branch?.id],
     queryFn: () => fetchCustomers(branch!.id),
-    enabled: Boolean(branch?.id),
+    enabled: salonPosEnabled,
   })
 
   const salesQuery = useQuery({
     queryKey: ['sales', branch?.id],
     queryFn: () => fetchRecentSales(branch!.id),
-    enabled: Boolean(branch?.id),
+    enabled: salonPosEnabled,
   })
 
   const inventoryQuery = useQuery({
     queryKey: ['inventory', branch?.id],
     queryFn: () => fetchStockBalances(branch!.id),
-    enabled: Boolean(branch?.id),
+    enabled: salonPosEnabled,
   })
 
   const totalMinor = useMemo(
@@ -165,6 +168,10 @@ export function PosPage() {
   if (branchLoading) return <LoadingState />
   if (!branch) {
     return <EmptyState title="No workspace" description="Select a branch to use POS." />
+  }
+
+  if (branch.division === 'hotel') {
+    return <HotelPosCheckout />
   }
 
   const items = catalogQuery.data?.data ?? []

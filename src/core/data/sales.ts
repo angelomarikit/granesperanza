@@ -35,6 +35,21 @@ export type SaleRow = {
   total_minor: number
   posted_at: string
   status: string
+  payments: { method: string }[] | null
+}
+
+const PAYMENT_LABEL: Record<string, string> = {
+  cash: 'Cash',
+  card: 'Card',
+  transfer: 'Transfer',
+  other: 'Other',
+}
+
+/** Folio room charges delete payment rows in `pos_charge_to_room`. */
+export function saleSettlementLabel(sale: SaleRow): string {
+  if (!sale.payments?.length) return 'Guest folio'
+  const methods = [...new Set(sale.payments.map((p) => p.method))]
+  return methods.map((m) => PAYMENT_LABEL[m] ?? m).join(' · ')
 }
 
 export async function fetchRecentSales(branchId: string) {
@@ -43,7 +58,7 @@ export async function fetchRecentSales(branchId: string) {
 
   const { data, error } = await supabase
     .from('sales')
-    .select('id, total_minor, posted_at, status')
+    .select('id, total_minor, posted_at, status, payments(method)')
     .eq('branch_id', branchId)
     .order('posted_at', { ascending: false })
     .limit(20)

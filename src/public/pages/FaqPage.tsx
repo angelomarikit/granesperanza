@@ -3,7 +3,7 @@ import { PublicContentShell } from '@/public/components/PublicContentShell'
 const faqs = [
   {
     q: 'How do I book salon or wellness services?',
-    a: 'Use Book Now and select Salon & Wellness. You will choose your branch (Main or SM), service, and preferred time on the appointment form. Our team confirms availability according to branch hours.',
+    a: 'Use Book Now and select Salon & Wellness. Choose your branch (Main or SM), service, and preferred time. We assign your therapist when we confirm the appointment.',
   },
   {
     q: 'Are event dates guaranteed after I submit an inquiry?',

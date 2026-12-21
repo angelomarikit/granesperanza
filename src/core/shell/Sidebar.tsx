@@ -4,7 +4,7 @@ import { NavLink } from 'react-router-dom'
 import { useCapabilities } from '@/core/hooks/useCapabilities'
 import { useSidebarCollapsed } from '@/core/hooks/useSidebarCollapsed'
 import { useWorkspace } from '@/core/scope/WorkspaceProvider'
-import { NAV_CAPABILITY_BY_PATH } from '@/core/shell/nav-capabilities'
+import { canSeeNavPath } from '@/core/shell/nav-capabilities'
 import { NAV_ICONS } from '@/core/shell/nav-icons'
 import { getBranchNavItems, type NavItem } from '@/core/shell/nav-config'
 import { BrandLogo } from '@/core/brand/BrandLogo'
@@ -25,16 +25,7 @@ export function Sidebar({
 
   const items = getBranchNavItems(division).filter((item) => {
     if (item.path === '/internal/design-reference') return false
-    const cap = NAV_CAPABILITY_BY_PATH[item.path]
-    if (item.path === '/internal/reports') {
-      return (
-        has('reports.branch')
-        || has('reports.owner_consolidated')
-        || has('reports.owner_profit')
-      )
-    }
-    if (cap) return has(cap)
-    return true
+    return canSeeNavPath(item.path, has)
   })
 
   const extraItems: NavItem[] = canOwnerConsolidated
@@ -102,7 +93,7 @@ export function Sidebar({
             <NavLink
               key={item.path}
               to={item.path}
-              end={item.path === '/internal'}
+              end={item.path === '/internal' || item.path === '/internal/pos'}
               title={!showLabels ? item.label : undefined}
               onClick={onNavigate}
               className={({ isActive }) =>

@@ -112,12 +112,17 @@ export async function fetchBranchDashboardSeries(
   const firstError =
     salesRes.error?.message ??
     paymentsRes.error?.message ??
-    expensesRes.error?.message ??
     apptRes.error?.message ??
     inquiryRes.error?.message ??
     staysRes.error?.message
 
   if (firstError) return { data: null, error: firstError }
+
+  if (!expensesRes.error) {
+    for (const row of expensesRes.data ?? []) {
+      bump(row.expense_date, 'expensesMinor', row.amount_minor ?? 0)
+    }
+  }
 
   for (const row of salesRes.data ?? []) {
     bump(manilaDateKey(row.posted_at), 'salesMinor', row.total_minor ?? 0)
@@ -125,10 +130,6 @@ export async function fetchBranchDashboardSeries(
 
   for (const row of paymentsRes.data ?? []) {
     bump(manilaDateKey(row.created_at), 'collectionsMinor', row.amount_minor ?? 0)
-  }
-
-  for (const row of expensesRes.data ?? []) {
-    bump(row.expense_date, 'expensesMinor', row.amount_minor ?? 0)
   }
 
   for (const row of apptRes.data ?? []) {

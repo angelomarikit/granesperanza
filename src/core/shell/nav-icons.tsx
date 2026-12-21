@@ -25,6 +25,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   '/internal/calendar': CalendarDays,
   '/internal/attendance': ClipboardList,
   '/internal/expenses': Receipt,
+  '/internal/pos/expenses': Receipt,
   '/internal/payroll': Wallet,
   '/internal/reports': Home,
   '/internal/reports/owner': LayoutDashboard,

@@ -19,7 +19,7 @@ export const POS_DIVISION_PROFILE: Record<BusinessDivision, PosDivisionProfile> 
   hotel: {
     theme: 'hotel-ops',
     title: 'Hotel POS',
-    subtitle: 'Post retail and services to guest folios or settle at desk.',
+    subtitle: 'Charge checked-in guests to their folio, or complete walk-in sales with cash or card.',
     catalogHeading: 'Retail & services',
     cartHeading: 'Guest folio & payment',
     emphasizeRoomCharge: true,

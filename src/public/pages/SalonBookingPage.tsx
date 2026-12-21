@@ -5,7 +5,7 @@ export function SalonBookingPage() {
   return (
     <PublicFormShell
       title="Salon, spa & clinic"
-      description="Choose branch, service, therapist, and time. Availability is validated when you submit."
+      description="Choose branch, service, and time. Our team assigns your therapist when we confirm."
     >
       <SalonBookingForm />
     </PublicFormShell>

@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { createBranchService } from '@/core/data/catalog'
 import { useActiveBranch } from '@/core/hooks/useActiveBranch'
@@ -15,21 +15,70 @@ type Props = {
   compact?: boolean
 }
 
-function bookingHint(division: BusinessDivision) {
-  if (division === 'salon_clinic') {
-    return 'Shown on the public Book Salon page for this branch when “Online booking” is on.'
-  }
-  return 'Salon online booking lists services for Salon Main and Salon SM only. Add spa services on those branches for /book/salon.'
+type DivisionFormCopy = {
+  title: string
+  hint: string
+  showOnlineBooking: boolean
+  onlineBookingHint: string
+  durationLabel: string
+  durationHint?: string
+  defaultDuration: string
+  defaultBookableOnline: boolean
+  successMessage: (bookableOnline: boolean) => string
+}
+
+const DIVISION_FORM: Record<BusinessDivision, DivisionFormCopy> = {
+  salon_clinic: {
+    title: 'Quick add service',
+    hint: 'Salon & clinic services appear in POS and on the public Book Salon page when online booking is enabled.',
+    showOnlineBooking: true,
+    onlineBookingHint: 'Clients can choose this service on /book/salon for this branch.',
+    durationLabel: 'Duration (minutes)',
+    defaultDuration: '60',
+    defaultBookableOnline: true,
+    successMessage: (online) =>
+      online ? 'Service added — POS and online booking' : 'Service added — POS only',
+  },
+  reception_events: {
+    title: 'Quick add package or add-on',
+    hint: 'Event packages and add-ons for Reception POS. Public event inquiries use the reception booking flow, not this checkbox.',
+    showOnlineBooking: false,
+    onlineBookingHint: '',
+    durationLabel: 'Duration (minutes)',
+    defaultDuration: '60',
+    defaultBookableOnline: false,
+    successMessage: () => 'Item added — available in Reception POS',
+  },
+  hotel: {
+    title: 'Quick add service',
+    hint: 'Adds a service to this branch catalog (stored in the database). Sell at POS or post to a checked-in guest folio. For retail products with stock, use Catalog.',
+    durationHint: 'For untimed items, 15 minutes is fine.',
+    showOnlineBooking: false,
+    onlineBookingHint: '',
+    durationLabel: 'Service time (minutes)',
+    defaultDuration: '15',
+    defaultBookableOnline: false,
+    successMessage: () => 'Item added — available in Hotel POS',
+  },
 }
 
 export function AddServiceForm({ onCreated, compact }: Props) {
   const { branch } = useActiveBranch()
   const { push } = useToast()
+  const copy = branch ? DIVISION_FORM[branch.division] : DIVISION_FORM.salon_clinic
+
   const [name, setName] = useState('')
   const [sku, setSku] = useState('')
   const [price, setPrice] = useState('')
-  const [duration, setDuration] = useState('60')
-  const [bookableOnline, setBookableOnline] = useState(true)
+  const [duration, setDuration] = useState(copy.defaultDuration)
+  const [bookableOnline, setBookableOnline] = useState(copy.defaultBookableOnline)
+
+  useEffect(() => {
+    if (!branch) return
+    const next = DIVISION_FORM[branch.division]
+    setDuration(next.defaultDuration)
+    setBookableOnline(next.defaultBookableOnline)
+  }, [branch?.division, branch])
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -43,22 +92,18 @@ export function AddServiceForm({ onCreated, compact }: Props) {
         sku: sku.trim() || undefined,
         unitPriceMinor,
         durationMinutes: mins,
-        bookableOnline,
+        bookableOnline: copy.showOnlineBooking ? bookableOnline : false,
       })
       if (result.error) throw new Error(result.error)
       return result.id
     },
     onSuccess: () => {
-      push(
-        bookableOnline && branch?.division === 'salon_clinic'
-          ? 'Service added — available in POS and online booking'
-          : 'Service added — available in POS',
-        'success',
-      )
+      push(copy.successMessage(bookableOnline), 'success')
       setName('')
       setSku('')
       setPrice('')
-      setDuration('60')
+      setDuration(copy.defaultDuration)
+      setBookableOnline(copy.defaultBookableOnline)
       onCreated?.()
     },
     onError: (e: Error) => push(e.message, 'danger'),
@@ -69,8 +114,7 @@ export function AddServiceForm({ onCreated, compact }: Props) {
   return (
     <div
       className={cn(
-        compact &&
-          'space-y-3 rounded-lg border border-dashed p-4',
+        compact && 'space-y-3 rounded-lg border border-dashed p-4',
         compact && branch.division === 'hotel' && 'hotel-form-inset',
         compact &&
           branch.division !== 'hotel' &&
@@ -80,13 +124,13 @@ export function AddServiceForm({ onCreated, compact }: Props) {
     >
       {!compact ? (
         <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-600">
-          Add service
+          Add catalog item
         </h3>
       ) : (
-        <p className="text-sm font-medium text-[var(--color-espresso)]">Quick add service</p>
+        <p className="text-sm font-medium text-[var(--color-espresso)]">{copy.title}</p>
       )}
-      <p className="text-xs leading-relaxed text-slate-500">{bookingHint(branch.division)}</p>
-      <Input label="Service name" name="serviceName" value={name} onChange={(e) => setName(e.target.value)} />
+      <p className="text-xs leading-relaxed text-slate-500">{copy.hint}</p>
+      <Input label="Name" name="serviceName" value={name} onChange={(e) => setName(e.target.value)} />
       <div className="grid gap-3 sm:grid-cols-2">
         <Input
           label="Price (PHP)"
@@ -96,13 +140,14 @@ export function AddServiceForm({ onCreated, compact }: Props) {
           onChange={(e) => setPrice(e.target.value)}
         />
         <Input
-          label="Duration (minutes)"
+          label={copy.durationLabel}
           name="serviceDuration"
           type="number"
           min={15}
           step={15}
           value={duration}
           onChange={(e) => setDuration(e.target.value)}
+          hint={copy.durationHint}
         />
       </div>
       <Input
@@ -112,20 +157,20 @@ export function AddServiceForm({ onCreated, compact }: Props) {
         onChange={(e) => setSku(e.target.value)}
         hint="Auto-generated if left blank."
       />
-      <label className="flex cursor-pointer items-start gap-2 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          className="mt-1"
-          checked={bookableOnline}
-          onChange={(e) => setBookableOnline(e.target.checked)}
-        />
-        <span>
-          <span className="font-medium">Online booking</span>
-          <span className="block text-xs text-slate-500">
-            Clients can pick this service on the public appointment form.
+      {copy.showOnlineBooking ? (
+        <label className="flex cursor-pointer items-start gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={bookableOnline}
+            onChange={(e) => setBookableOnline(e.target.checked)}
+          />
+          <span>
+            <span className="font-medium">Online booking</span>
+            <span className="block text-xs text-slate-500">{copy.onlineBookingHint}</span>
           </span>
-        </span>
-      </label>
+        </label>
+      ) : null}
       <Button
         type="button"
         variant={compact ? 'secondary' : 'primary'}
@@ -133,7 +178,7 @@ export function AddServiceForm({ onCreated, compact }: Props) {
         disabled={mutation.isPending || !name.trim()}
         onClick={() => mutation.mutate()}
       >
-        {mutation.isPending ? 'Saving…' : 'Add service'}
+        {mutation.isPending ? 'Saving…' : 'Add to catalog'}
       </Button>
     </div>
   )

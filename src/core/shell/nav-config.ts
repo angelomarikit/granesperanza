@@ -10,6 +10,7 @@ export type NavItem = {
 const core: NavItem[] = [
   { label: 'Overview', path: '/internal' },
   { label: 'POS', path: '/internal/pos' },
+  { label: 'Expenses', path: '/internal/pos/expenses' },
 ]
 
 /** Shared ops; sidebar filters by capability (see nav-capabilities). */
@@ -19,9 +20,9 @@ const operations: NavItem[] = [
   { label: 'Customers', path: '/internal/customers' },
   { label: 'Calendar', path: '/internal/calendar' },
   { label: 'Attendance', path: '/internal/attendance' },
-  { label: 'Expenses', path: '/internal/expenses' },
   { label: 'Payroll', path: '/internal/payroll' },
   { label: 'Reports', path: '/internal/reports' },
+  { label: 'Expenses (admin)', path: '/internal/expenses' },
 ]
 
 const byDivision: Record<BusinessDivision, NavItem[]> = {

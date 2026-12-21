@@ -6,7 +6,7 @@ Anonymous visitors complete three journeys on the public site. All writes go thr
 
 | Route | RPCs | Outcome |
 |-------|------|---------|
-| `/book/salon` | `public_list_services`, `public_list_bookable_staff`, `public_book_salon_appointment` | `appointments` row + customer upsert |
+| `/book/salon` | `public_list_services`, `public_book_salon_appointment` | `appointments` row (staff optional) + customer upsert |
 | `/book/reception` | `public_submit_reception_inquiry` | `event_inquiries` with status `inquiry` |
 | `/book/hotel` | `public_hotel_availability`, `public_book_hotel_stay` | `hotel_stays` + room pick (`FOR UPDATE SKIP LOCKED`) |
 
@@ -29,7 +29,7 @@ Anonymous visitors complete three journeys on the public site. All writes go thr
 1. Apply migration `20251213210000_m20_public_booking.sql` on remote.
 2. Ensure salon branches have **service** catalog rows with `duration_minutes`.
 3. Ensure hotel has `room_types` and `hotel_rooms` with status `available`.
-4. Staff need active `memberships` on salon branches to appear as therapists.
+4. Staff `memberships` are used on the internal calendar; public salon booking does not require therapist selection.
 5. Verify anon calls from the public app (no staff session).
 
 ## Frontend

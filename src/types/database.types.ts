@@ -51,7 +51,7 @@ export type Database = {
           id: string
           notes: string | null
           organization_id: string
-          staff_user_id: string
+          staff_user_id: string | null
           start_at: string
           status: string
         }
@@ -67,7 +67,7 @@ export type Database = {
           id?: string
           notes?: string | null
           organization_id: string
-          staff_user_id: string
+          staff_user_id?: string | null
           start_at: string
           status?: string
         }
@@ -1994,7 +1994,7 @@ export type Database = {
           p_idempotency_key?: string
           p_phone?: string
           p_service_id: string
-          p_staff_user_id: string
+          p_staff_user_id: string | null
           p_start_at: string
         }
         Returns: Json

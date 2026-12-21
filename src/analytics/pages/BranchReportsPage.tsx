@@ -119,7 +119,6 @@ export function BranchReportsPage() {
             series={seriesQuery.data?.data ?? []}
             seriesLoading={seriesQuery.isLoading}
             kpiBars={divisionKpiBars(branch.division, report.metrics)}
-            showFinancialBars
           />
           <UnavailableMetrics items={report.unavailable} />
           <section>

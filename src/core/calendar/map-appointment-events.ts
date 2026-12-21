@@ -17,7 +17,9 @@ export function appointmentsToCalendarEvents(
     kind: 'appointment' as const,
     date: manilaDateKey(row.start_at),
     title: serviceMap.get(row.catalog_item_id) ?? 'Appointment',
-    subtitle: staffMap.get(row.staff_user_id) ?? 'Staff',
+    subtitle: row.staff_user_id
+      ? (staffMap.get(row.staff_user_id) ?? 'Staff')
+      : 'Unassigned',
     startAt: row.start_at,
     endAt: row.end_at,
     status: row.status,

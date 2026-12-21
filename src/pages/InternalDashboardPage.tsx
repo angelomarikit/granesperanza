@@ -4,11 +4,13 @@ import { Link } from 'react-router-dom'
 import { useMemo } from 'react'
 
 import { BranchDashboardCharts } from '@/analytics/components/DashboardKpiCharts'
+import { DashboardRecentExpenses } from '@/analytics/components/DashboardRecentExpenses'
 import {
   divisionKpiBars,
   fetchBranchDashboardSeries,
 } from '@/analytics/data/dashboard-series'
 import { fetchBranchKpiReport } from '@/analytics/data/reports'
+import { fetchExpenses, sumExpensesMinor } from '@/core/data/expenses'
 import { defaultReportPeriod } from '@/analytics/lib/period'
 import { useCapabilities } from '@/core/hooks/useCapabilities'
 import { useWorkspace } from '@/core/scope/WorkspaceProvider'
@@ -136,15 +138,19 @@ export function InternalDashboardPage() {
     enabled: Boolean(activeBranch?.id && canBranchReports),
   })
 
-  const metrics = kpiQuery.data?.data?.metrics
+  const expensesTotalQuery = useQuery({
+    queryKey: ['expenses-total', activeBranch?.id, period.from, period.to, 'dashboard'],
+    queryFn: () => sumExpensesMinor(activeBranch!.id, period.from, period.to),
+    enabled: Boolean(activeBranch?.id),
+  })
 
-  const kpiBars = useMemo(
-    () =>
-      activeBranch && metrics
-        ? divisionKpiBars(activeBranch.division, metrics)
-        : undefined,
-    [activeBranch, metrics],
-  )
+  const recentExpensesQuery = useQuery({
+    queryKey: ['expenses', activeBranch?.id, period.from, period.to, 'dashboard-recent'],
+    queryFn: () => fetchExpenses(activeBranch!.id, period.from, period.to),
+    enabled: Boolean(activeBranch?.id),
+  })
+
+  const metrics = kpiQuery.data?.data?.metrics
 
   const series = seriesQuery.data?.data ?? []
 
@@ -161,7 +167,30 @@ export function InternalDashboardPage() {
     [series],
   )
 
-  const displayMetrics = canBranchReports && metrics ? metrics : seriesTotals
+  const expenseTotalMinor =
+    expensesTotalQuery.data?.total ??
+    (canBranchReports && metrics ? metrics.expenses_minor : seriesTotals.expenses_minor)
+
+  const displayMetrics = useMemo(() => {
+    const base = canBranchReports && metrics ? metrics : seriesTotals
+    return { ...base, expenses_minor: expenseTotalMinor }
+  }, [canBranchReports, metrics, seriesTotals, expenseTotalMinor])
+
+  const kpiBars = useMemo(() => {
+    if (!activeBranch) return undefined
+    return divisionKpiBars(activeBranch.division, {
+      gross_sales_minor: displayMetrics.net_sales_minor,
+      net_sales_minor: displayMetrics.net_sales_minor,
+      collections_minor: displayMetrics.collections_minor,
+      expenses_minor: displayMetrics.expenses_minor ?? 0,
+      appointments_total: displayMetrics.appointments_total,
+      appointments_completed: metrics?.appointments_completed ?? 0,
+      reception_inquiries: displayMetrics.reception_inquiries,
+      reception_converted: metrics?.reception_converted ?? 0,
+      hotel_occupied_room_nights: displayMetrics.hotel_occupied_room_nights,
+      hotel_occupancy_rate: metrics?.hotel_occupancy_rate ?? null,
+    })
+  }, [activeBranch, displayMetrics, metrics])
 
   if (loading) {
     return <LoadingState message="Loading overview…" />
@@ -176,7 +205,11 @@ export function InternalDashboardPage() {
     )
   }
 
-  const cardsLoading = canBranchReports ? kpiQuery.isLoading : seriesQuery.isLoading
+  const cardsLoading =
+    (canBranchReports ? kpiQuery.isLoading : seriesQuery.isLoading) ||
+    expensesTotalQuery.isLoading
+
+  const recentExpenses = (recentExpensesQuery.data?.data ?? []).slice(0, 6)
 
   return (
     <div className="space-y-8">
@@ -196,7 +229,12 @@ export function InternalDashboardPage() {
         series={series}
         seriesLoading={seriesQuery.isLoading}
         kpiBars={kpiBars}
-        showFinancialBars={canBranchReports && Boolean(metrics)}
+      />
+
+      <DashboardRecentExpenses
+        rows={recentExpenses}
+        loading={recentExpensesQuery.isLoading}
+        branchName={activeBranch.name}
       />
 
       {seriesQuery.data?.error ? (

@@ -8,7 +8,7 @@ export type AppointmentRow = {
   start_at: string
   end_at: string
   status: string
-  staff_user_id: string
+  staff_user_id: string | null
   catalog_item_id: string
 }
 

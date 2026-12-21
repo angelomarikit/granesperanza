@@ -52,12 +52,14 @@ export function RevenueTrendChart({
   data: DashboardDayPoint[]
   loading?: boolean
 }) {
-  const hasSales = data.some((d) => d.salesMinor > 0 || d.collectionsMinor > 0)
+  const hasSales = data.some(
+    (d) => d.salesMinor > 0 || d.collectionsMinor > 0 || d.expensesMinor > 0,
+  )
 
   return (
     <ChartShell
       title="Revenue & collections"
-      description="Daily posted sales and payments (PHP, Asia/Manila)."
+      description="Daily sales, collections, and operating expenses (PHP, Asia/Manila)."
     >
       {loading ? (
         <p className="flex h-full items-center justify-center text-sm text-[var(--color-text-muted)]">
@@ -78,7 +80,11 @@ export function RevenueTrendChart({
             <Tooltip
               formatter={(v, name) => [
                 pesoTick(Number(v)),
-                name === 'sales' ? 'Net sales' : 'Collections',
+                name === 'salesPhp'
+                  ? 'Net sales'
+                  : name === 'collectionsPhp'
+                    ? 'Collections'
+                    : 'Expenses',
               ]}
             />
             <Legend />
@@ -98,6 +104,15 @@ export function RevenueTrendChart({
               fill="transparent"
               strokeWidth={2}
               strokeDasharray="4 4"
+            />
+            <Area
+              type="monotone"
+              dataKey="expensesPhp"
+              name="Expenses"
+              stroke="#9f3d3d"
+              fill="transparent"
+              strokeWidth={2}
+              strokeDasharray="2 3"
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -221,7 +236,46 @@ export function withChartMoneyFields(data: DashboardDayPoint[]) {
     ...d,
     salesPhp: d.salesMinor / 100,
     collectionsPhp: d.collectionsMinor / 100,
+    expensesPhp: d.expensesMinor / 100,
   }))
+}
+
+export function ExpensesTrendChart({
+  data,
+  loading,
+}: {
+  data: ReturnType<typeof withChartMoneyFields>
+  loading?: boolean
+}) {
+  const hasData = data.some((d) => d.expensesMinor > 0)
+
+  return (
+    <ChartShell
+      title="Operating expenses"
+      description="Daily expenses recorded for this branch (PHP, Asia/Manila)."
+    >
+      {loading ? (
+        <p className="flex h-full items-center justify-center text-sm text-[var(--color-text-muted)]">
+          Loading trend…
+        </p>
+      ) : hasData ? (
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#e4e2dd" vertical={false} />
+            <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
+            <YAxis tickFormatter={pesoTick} width={56} tick={{ fontSize: 11 }} />
+            <Tooltip formatter={(v) => pesoTick(Number(v))} />
+            <Bar dataKey="expensesPhp" name="Expenses" fill={CHAMPAGNE} radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      ) : (
+        <EmptyState
+          title="No expenses yet"
+          description="Record costs from POS → Expenses to see the daily trend."
+        />
+      )}
+    </ChartShell>
+  )
 }
 
 export function BranchDashboardCharts({
@@ -229,13 +283,11 @@ export function BranchDashboardCharts({
   series,
   seriesLoading,
   kpiBars,
-  showFinancialBars,
 }: {
   division: BusinessDivision
   series: DashboardDayPoint[]
   seriesLoading?: boolean
   kpiBars?: KpiBarItem[]
-  showFinancialBars?: boolean
 }) {
   const chartData = withChartMoneyFields(series)
 
@@ -243,7 +295,8 @@ export function BranchDashboardCharts({
     <div className="grid gap-6 xl:grid-cols-2">
       <RevenueTrendChart data={chartData} loading={seriesLoading} />
       <DivisionActivityChart division={division} data={series} loading={seriesLoading} />
-      {showFinancialBars && kpiBars && kpiBars.length > 0 ? (
+      <ExpensesTrendChart data={chartData} loading={seriesLoading} />
+      {kpiBars && kpiBars.length > 0 ? (
         <PeriodKpiBarChart
           className="xl:col-span-2"
           title="Period KPI snapshot"
