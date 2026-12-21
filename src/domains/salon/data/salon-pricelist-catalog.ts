@@ -1,0 +1,75 @@
+/** Generated from CLINIC sheet — run `node scripts/generate-salon-pricelist.mjs` to refresh. */
+export type SalonPricelistItem = {
+  sku: string
+  name: string
+  priceMinor: number
+  durationMinutes: number
+}
+
+/** Pending owner prices (not in v1): Lipo Cavitation, Slimming Ion, Slimming Bed, Acne Laser, Diamond Peel, Bleaching Mask, Bleaching Scrub, Galvanic, LED Face Mask */
+export const SALON_PRICELIST_PENDING_SKUS = [
+  'SAL-LIPO-CAVITATION',
+  'SAL-SLIMMING-ION',
+  'SAL-SLIMMING-BED',
+  'SAL-ACNE-LASER',
+  'SAL-DIAMOND-PEEL',
+  'SAL-BLEACHING-MASK',
+  'SAL-BLEACHING-SCRUB',
+  'SAL-GALVANIC',
+  'SAL-LED-FACE-MASK',
+] as const
+
+export const SALON_PRICELIST_CATALOG: SalonPricelistItem[] = [
+  { sku: "SAL-PIMPLE-INJECTION", name: "Pimple Injection", priceMinor: 20000, durationMinutes: 60 },
+  { sku: "SAL-BASIC-FACIAL", name: "Basic Facial", priceMinor: 50000, durationMinutes: 60 },
+  { sku: "SAL-SIGNATURE-FACIAL", name: "Signature Facial", priceMinor: 80000, durationMinutes: 60 },
+  { sku: "SAL-WARTS-REMOVAL", name: "Warts Removal", priceMinor: 150000, durationMinutes: 60 },
+  { sku: "SAL-YOUR-PERFECT-CHOICE-25-SESSION-TREATMENTS-PA", name: "Your Perfect Choice — 25 Session Treatments (Package)", priceMinor: 399900, durationMinutes: 120 },
+  { sku: "SAL-YOUR-PERFECT-CHOICE-50-SESSION-TREATMENTS-PA", name: "Your Perfect Choice — 50 Session Treatments (Package)", priceMinor: 750000, durationMinutes: 120 },
+  { sku: "SAL-RADIO-FREQUENCY", name: "Radio Frequency", priceMinor: 39900, durationMinutes: 60 },
+  { sku: "SAL-LEMON-BOTTLE-FAT-MELTING-PACKAGE", name: "Lemon Bottle (Fat Melting) — Package", priceMinor: 1500000, durationMinutes: 120 },
+  { sku: "SAL-LEMON-BOTTLE-FAT-MELTING-PER-SESSION", name: "Lemon Bottle (Fat Melting) — Per Session", priceMinor: 500000, durationMinutes: 60 },
+  { sku: "SAL-SNOW-WHITE-UNDERARM-PACKAGE", name: "Snow White Underarm — Package", priceMinor: 399900, durationMinutes: 120 },
+  { sku: "SAL-SNOW-WHITE-UNDERARM-PER-SESSION", name: "Snow White Underarm — Per Session", priceMinor: 29900, durationMinutes: 60 },
+  { sku: "SAL-DIODE-LASER-LEGS-BODY-AREA-PACKAGE", name: "Diode Laser (Legs/Body Area) — Package", priceMinor: 1200000, durationMinutes: 120 },
+  { sku: "SAL-DIODE-LASER-LEGS-BODY-AREA-PER-SESSION", name: "Diode Laser (Legs/Body Area) — Per Session", priceMinor: 350000, durationMinutes: 60 },
+  { sku: "SAL-FAT-MELTING-MESO-LIPO-PACKAGE", name: "Fat - Melting Meso Lipo — Package", priceMinor: 499900, durationMinutes: 120 },
+  { sku: "SAL-FAT-MELTING-MESO-LIPO-PER-SESSION", name: "Fat - Melting Meso Lipo — Per Session", priceMinor: 150000, durationMinutes: 60 },
+  { sku: "SAL-EARTH-BEAUTY-SLIMMING-PACKAGE", name: "Earth Beauty Slimming — Package", priceMinor: 499900, durationMinutes: 120 },
+  { sku: "SAL-EARTH-BEAUTY-SLIMMING-PER-SESSION", name: "Earth Beauty Slimming — Per Session", priceMinor: 29900, durationMinutes: 60 },
+  { sku: "SAL-PICO-LASER-PACKAGE", name: "Pico Laser — Package", priceMinor: 1200000, durationMinutes: 120 },
+  { sku: "SAL-PICO-LASER-PER-SESSION", name: "Pico Laser — Per Session", priceMinor: 350000, durationMinutes: 60 },
+  { sku: "SAL-KOREAN-BEAUTY-HIFU-PACKAGE", name: "Korean Beauty HIFU — Package", priceMinor: 1200000, durationMinutes: 120 },
+  { sku: "SAL-KOREAN-BEAUTY-HIFU-PER-SESSION", name: "Korean Beauty HIFU — Per Session", priceMinor: 350000, durationMinutes: 60 },
+  { sku: "SAL-DIODE-LASER-UNDERARM-BIKINI-AREA-PACKAGE", name: "Diode Laser (Underarm/Bikini Area) — Package", priceMinor: 750000, durationMinutes: 120 },
+  { sku: "SAL-DIODE-LASER-UNDERARM-BIKINI-AREA-PER-SESSION", name: "Diode Laser (Underarm/Bikini Area) — Per Session", priceMinor: 200000, durationMinutes: 60 },
+  { sku: "SAL-BRAZILLIAN-LASER-HAIR-REMOVAL", name: "Brazillian Laser Hair Removal", priceMinor: 89800, durationMinutes: 60 },
+  { sku: "SAL-CARBON-DOLL-LASER-PACKAGE", name: "Carbon Doll Laser — Package", priceMinor: 499900, durationMinutes: 120 },
+  { sku: "SAL-CARBON-DOLL-LASER-PER-SESSION", name: "Carbon Doll Laser — Per Session", priceMinor: 150000, durationMinutes: 60 },
+  { sku: "SAL-FRACTIONAL-CO2-LASER-PACKAGE", name: "Fractional CO2 Laser — Package", priceMinor: 900000, durationMinutes: 120 },
+  { sku: "SAL-FRACTIONAL-CO2-LASER-PER-SESSION", name: "Fractional CO2 Laser — Per Session", priceMinor: 250000, durationMinutes: 60 },
+  { sku: "SAL-COCOON-SLIMMING-WITH-WHITENING-PACKAGE", name: "Cocoon Slimming With Whitening — Package", priceMinor: 599900, durationMinutes: 120 },
+  { sku: "SAL-COCOON-SLIMMING-WITH-WHITENING-PER-SESSION", name: "Cocoon Slimming With Whitening — Per Session", priceMinor: 140000, durationMinutes: 60 },
+  { sku: "SAL-VIP-DIAMOND-WHITENING-DRIP-PACKAGE", name: "VIP Diamond Whitening Drip — Package", priceMinor: 2800000, durationMinutes: 120 },
+  { sku: "SAL-VIP-DIAMOND-WHITENING-DRIP-PER-SESSION", name: "VIP Diamond Whitening Drip — Per Session", priceMinor: 350000, durationMinutes: 60 },
+  { sku: "SAL-STAR-GLOW-WHITENING-DRIP-CINDERELLA-PACKAGE", name: "Star Glow Whitening Drip (Cinderella) — Package", priceMinor: 1000000, durationMinutes: 120 },
+  { sku: "SAL-STAR-GLOW-WHITENING-DRIP-CINDERELLA-PER-SESS", name: "Star Glow Whitening Drip (Cinderella) — Per Session", priceMinor: 110000, durationMinutes: 60 },
+  { sku: "SAL-VENUS-BLOOM-WHITENING-DRIP-PACKAGE", name: "Venus Bloom Whitening Drip — Package", priceMinor: 1500000, durationMinutes: 120 },
+  { sku: "SAL-VENUS-BLOOM-WHITENING-DRIP-PER-SESSION", name: "Venus Bloom Whitening Drip — Per Session", priceMinor: 150000, durationMinutes: 60 },
+  { sku: "SAL-EARTH-BEAUTY-WHITENING-DRIP-PACKAGE", name: "Earth Beauty Whitening Drip — Package", priceMinor: 2000000, durationMinutes: 120 },
+  { sku: "SAL-EARTH-BEAUTY-WHITENING-DRIP-PER-SESSION", name: "Earth Beauty Whitening Drip — Per Session", priceMinor: 250000, durationMinutes: 60 },
+  { sku: "SAL-COLOR-REBOND-BRAZILLIAN", name: "Color +Rebond + Brazillian", priceMinor: 300000, durationMinutes: 120 },
+  { sku: "SAL-COLOR-PROTIEN-STRAIGHTBOND", name: "Color+ Protien Straightbond", priceMinor: 350000, durationMinutes: 120 },
+  { sku: "SAL-COLOR-BOTOX", name: "Color + Botox", priceMinor: 200000, durationMinutes: 120 },
+  { sku: "SAL-CLASSIC-SET-NATURAL", name: "Classic Set — Natural", priceMinor: 74800, durationMinutes: 90 },
+  { sku: "SAL-CLASSIC-SET-CAT-EYE", name: "Classic Set — Cat Eye", priceMinor: 83900, durationMinutes: 90 },
+  { sku: "SAL-CLASSIC-SET-WHISPY", name: "Classic Set — Whispy", priceMinor: 94800, durationMinutes: 90 },
+  { sku: "SAL-VOLUME-SET-NATURAL", name: "Volume Set — Natural", priceMinor: 94800, durationMinutes: 90 },
+  { sku: "SAL-VOLUME-SET-CAT-EYE", name: "Volume Set — Cat Eye", priceMinor: 104800, durationMinutes: 90 },
+  { sku: "SAL-VOLUME-SET-WHISPY", name: "Volume Set — Whispy", priceMinor: 124800, durationMinutes: 90 },
+  { sku: "SAL-FULL-SET-DOLL-EYE-NATURAL", name: "Full Set (Doll Eye) — Natural", priceMinor: 124800, durationMinutes: 90 },
+  { sku: "SAL-FULL-SET-DOLL-EYE-CAT-EYE", name: "Full Set (Doll Eye) — Cat Eye", priceMinor: 144800, durationMinutes: 90 },
+  { sku: "SAL-FULL-SET-DOLL-EYE-WHISPY", name: "Full Set (Doll Eye) — Whispy", priceMinor: 154800, durationMinutes: 90 },
+  { sku: "SAL-LASH-RETOUCH", name: "Lash Retouch", priceMinor: 34800, durationMinutes: 30 },
+  { sku: "SAL-LASH-REMOVAL", name: "Lash Removal", priceMinor: 29800, durationMinutes: 30 },
+]

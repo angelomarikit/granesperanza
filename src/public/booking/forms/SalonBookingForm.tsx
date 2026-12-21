@@ -5,8 +5,6 @@ import { Button } from '@/core/ui/Button'
 import { Input } from '@/core/ui/Input'
 import { Select } from '@/core/ui/Select'
 import { bookSalonAppointment, fetchPublicServices } from '@/public/data/publicBooking'
-import { formatMinorUnits } from '@/lib/money'
-
 const SALON_BRANCHES = [
   { code: 'salon_main', label: 'Salon Main (Gran Esperanza)' },
   { code: 'salon_sm', label: 'Salon SM' },
@@ -89,7 +87,7 @@ export function SalonBookingForm({ onSuccess }: { onSuccess?: () => void }) {
           { value: '', label: servicesQuery.isLoading ? 'Loading…' : 'Select service…' },
           ...services.map((s) => ({
             value: s.id,
-            label: `${s.name} · ${formatMinorUnits(s.unit_price_minor)} · ${s.duration_minutes} min`,
+            label: `${s.name} · ${s.duration_minutes} min`,
           })),
         ]}
       />
