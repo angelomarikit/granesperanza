@@ -4,7 +4,8 @@ import { Link, useLocation } from 'react-router-dom'
 
 import type { AppointmentStaffStatus } from '@/core/calendar/appointment-status'
 import { appointmentsToCalendarEvents } from '@/core/calendar/map-appointment-events'
-import { GoogleStyleCalendar } from '@/core/calendar/GoogleStyleCalendar'
+import { BillingCalendar, BookingListDialog, BookingPaymentCell, useBranchBookingBilling } from '@/domains/billing/BillingCalendar'
+import type { BillingRef } from '@/core/data/billing'
 import { manilaDateKey } from '@/core/calendar/utils'
 import { fetchCatalogItems } from '@/core/data/catalog'
 import {
@@ -49,6 +50,8 @@ export function SalonAppointmentsPage() {
     setRange({ from: r.from, to: r.to })
   }, [])
   const queryClient = useQueryClient()
+  const [billingTarget, setBillingTarget] = useState<BillingRef | null>(null)
+  const billingQuery = useBranchBookingBilling(branch?.id)
   const { push } = useToast()
 
   const [serviceId, setServiceId] = useState('')
@@ -213,7 +216,7 @@ export function SalonAppointmentsPage() {
           />
         ) : null}
 
-        <GoogleStyleCalendar
+        <BillingCalendar
           events={calendarEvents}
           loading={apptQuery.isLoading}
           onRangeChange={onRangeChange}
@@ -309,6 +312,7 @@ export function SalonAppointmentsPage() {
               <th className="px-4 py-3">Service</th>
               <th className="px-4 py-3">Staff</th>
               <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Payment</th>
               <th className="px-4 py-3" />
             </tr>
           </DataTableHead>
@@ -326,6 +330,13 @@ export function SalonAppointmentsPage() {
                 </td>
                 <td className="px-4 py-3 capitalize">{row.status}</td>
                 <td className="px-4 py-3">
+                  <BookingPaymentCell
+                    record={billingQuery.data?.get(`appointment:${row.id}`)}
+                    target={{ type: 'appointment', id: row.id }}
+                    onOpen={setBillingTarget}
+                  />
+                </td>
+                <td className="px-4 py-3">
                   {row.status === 'scheduled' ? (
                     <Button
                       type="button"
@@ -342,6 +353,18 @@ export function SalonAppointmentsPage() {
           </DataTableBody>
         </DataTable>
       )}
+      {billingQuery.error ? (
+        <ErrorState
+          title="Could not load payment statuses"
+          message={billingQuery.error.message}
+          onRetry={() => void billingQuery.refetch()}
+        />
+      ) : null}
+      <BookingListDialog
+        target={billingTarget}
+        branchId={branch.id}
+        onClose={() => setBillingTarget(null)}
+      />
     </div>
   )
 }

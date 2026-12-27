@@ -7,6 +7,8 @@ import {
   type AppointmentStaffStatus,
 } from '@/core/calendar/appointment-status'
 import { eventColorDotClass } from '@/core/calendar/event-styles'
+import type { BillingRef } from '@/core/data/billing'
+import { PaymentStatusBadge } from '@/domains/billing/PaymentFields'
 import type { CalendarEvent } from '@/core/calendar/types'
 import { dayTitle, manilaTimeLabel } from '@/core/calendar/utils'
 import { Button } from '@/core/ui/Button'
@@ -24,6 +26,7 @@ type Props = {
     status: AppointmentStaffStatus,
   ) => void | Promise<void>
   statusUpdatePending?: boolean
+  onOpenBooking?: (target: BillingRef) => void
 }
 
 export function DayScheduleModal({
@@ -33,6 +36,7 @@ export function DayScheduleModal({
   onClose,
   onAppointmentStatusChange,
   statusUpdatePending,
+  onOpenBooking,
 }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [detailId, setDetailId] = useState<string | null>(null)
@@ -56,7 +60,10 @@ export function DayScheduleModal({
     <dialog
       ref={ref}
       className="calendar-day-dialog overflow-hidden p-0"
-      onClose={onClose}
+      onClose={(e) => {
+        e.stopPropagation()
+        onClose()
+      }}
       aria-labelledby="day-schedule-title"
     >
       {dateKey ? (
@@ -74,7 +81,11 @@ export function DayScheduleModal({
             title={title}
             events={events}
             onClose={onClose}
-            onSelectEvent={(id) => setDetailId(id)}
+            onSelectEvent={(id) => {
+              const event = events.find((e) => e.id === id)
+              if (event?.booking && onOpenBooking) onOpenBooking(event.booking)
+              else setDetailId(id)
+            }}
           />
         )
       ) : null}
@@ -144,6 +155,11 @@ function DayListPanel({
                     {ev.subtitle ? (
                       <p className="mt-1 text-sm text-[#5f6368]">{ev.subtitle}</p>
                     ) : null}
+                    {ev.financials ? (
+                      <span className="mt-1 block">
+                        <PaymentStatusBadge financials={ev.financials} />
+                      </span>
+                    ) : null}
                     {ev.startAt ? (
                       <p className="mt-1 flex items-center gap-1.5 text-sm text-[#5f6368]">
                         <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -187,6 +203,7 @@ function EventDetailPanel({
     status: AppointmentStaffStatus,
   ) => void | Promise<void>
   statusUpdatePending?: boolean
+  onOpenBooking?: (target: BillingRef) => void
 }) {
   const canEditStatus =
     event.kind === 'appointment' &&

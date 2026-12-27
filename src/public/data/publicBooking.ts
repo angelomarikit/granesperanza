@@ -68,18 +68,23 @@ export async function bookSalonAppointment(input: {
   fullName: string
   email: string
   phone?: string
+  customerNote?: string
 }) {
   const supabase = getSupabase()
   if (!supabase) return clientError()
-  const { data, error } = await supabase.rpc('public_book_salon_appointment', {
-    p_branch_code: input.branchCode,
-    p_service_id: input.serviceId,
-    p_staff_user_id: null,
-    p_start_at: input.startAtIso,
-    p_full_name: input.fullName,
-    p_email: input.email,
-    p_phone: input.phone ?? null,
-    p_idempotency_key: crypto.randomUUID(),
+  const { data, error } = await supabase.rpc('public_book_with_note', {
+    p_journey: 'salon',
+    p_args: {
+      p_branch_code: input.branchCode,
+      p_service_id: input.serviceId,
+      p_staff_user_id: null,
+      p_start_at: input.startAtIso,
+      p_full_name: input.fullName,
+      p_email: input.email,
+      p_phone: input.phone ?? null,
+      p_idempotency_key: crypto.randomUUID(),
+    },
+    p_customer_note: input.customerNote?.trim() || null,
   })
   return { data, error: error?.message ?? null }
 }
@@ -91,18 +96,23 @@ export async function submitReceptionInquiry(input: {
   eventDate: string
   guestCount: number
   requirements?: string
+  customerNote?: string
 }) {
   const supabase = getSupabase()
   if (!supabase) return clientError()
-  const { data, error } = await supabase.rpc('public_submit_reception_inquiry', {
-    p_branch_code: 'reception_main',
-    p_contact_name: input.contactName,
-    p_email: input.email,
-    p_phone: input.phone ?? null,
-    p_event_date: input.eventDate,
-    p_guest_count: input.guestCount,
-    p_requirements: input.requirements ?? null,
-    p_idempotency_key: crypto.randomUUID(),
+  const { data, error } = await supabase.rpc('public_book_with_note', {
+    p_journey: 'reception',
+    p_args: {
+      p_branch_code: 'reception_main',
+      p_contact_name: input.contactName,
+      p_email: input.email,
+      p_phone: input.phone ?? null,
+      p_event_date: input.eventDate,
+      p_guest_count: input.guestCount,
+      p_requirements: input.requirements ?? null,
+      p_idempotency_key: crypto.randomUUID(),
+    },
+    p_customer_note: input.customerNote?.trim() || null,
   })
   return { data, error: error?.message ?? null }
 }
@@ -140,18 +150,23 @@ export async function bookHotelStay(input: {
   email: string
   phone?: string
   branchCode?: string
+  customerNote?: string
 }) {
   const supabase = getSupabase()
   if (!supabase) return clientError()
-  const { data, error } = await supabase.rpc('public_book_hotel_stay', {
-    p_branch_code: input.branchCode ?? 'hotel_main',
-    p_room_type_id: input.roomTypeId,
-    p_check_in: input.checkIn,
-    p_check_out: input.checkOut,
-    p_guest_name: input.guestName,
-    p_email: input.email,
-    p_phone: input.phone ?? null,
-    p_idempotency_key: crypto.randomUUID(),
+  const { data, error } = await supabase.rpc('public_book_with_note', {
+    p_journey: 'hotel',
+    p_args: {
+      p_branch_code: input.branchCode ?? 'hotel_main',
+      p_room_type_id: input.roomTypeId,
+      p_check_in: input.checkIn,
+      p_check_out: input.checkOut,
+      p_guest_name: input.guestName,
+      p_email: input.email,
+      p_phone: input.phone ?? null,
+      p_idempotency_key: crypto.randomUUID(),
+    },
+    p_customer_note: input.customerNote?.trim() || null,
   })
   return { data, error: error?.message ?? null }
 }

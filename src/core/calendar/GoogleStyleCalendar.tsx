@@ -18,6 +18,9 @@ import {
   weekTitle,
 } from '@/core/calendar/utils'
 import type { AppointmentStaffStatus } from '@/core/calendar/appointment-status'
+import { paymentStatusLabels, type BillingRef } from '@/core/data/billing'
+import { BookingDetailsDialog } from '@/domains/billing/BookingDetailsDialog'
+import { useActiveBranch } from '@/core/hooks/useActiveBranch'
 import { CalendarStatusLegend } from '@/core/calendar/CalendarStatusLegend'
 import { DayScheduleModal } from '@/core/calendar/DayScheduleModal'
 import { Button } from '@/core/ui/Button'
@@ -55,6 +58,8 @@ export function GoogleStyleCalendar({
   const [focusDate, setFocusDate] = useState(initialFocusDate ?? todayKey)
   const [scheduleDate, setScheduleDate] = useState<string | null>(null)
   const [scheduleEventId, setScheduleEventId] = useState<string | null>(null)
+  const [booking, setBooking] = useState<BillingRef | null>(null)
+  const { branch } = useActiveBranch()
 
   const { y, m } = parseDateKey(focusDate)
 
@@ -67,6 +72,12 @@ export function GoogleStyleCalendar({
 
   const openSchedule = (dateKey: string, event?: CalendarEvent) => {
     setFocusDate(dateKey)
+    if (event?.booking && branch) {
+      setScheduleDate(null)
+      setScheduleEventId(null)
+      setBooking(event.booking)
+      return
+    }
     setScheduleDate(dateKey)
     setScheduleEventId(event?.id ?? null)
   }
@@ -191,7 +202,18 @@ export function GoogleStyleCalendar({
         onClose={closeSchedule}
         onAppointmentStatusChange={onAppointmentStatusChange}
         statusUpdatePending={appointmentStatusPending}
+        onOpenBooking={
+          branch
+            ? (target) => {
+                closeSchedule()
+                setBooking(target)
+              }
+            : undefined
+        }
       />
+      {branch ? (
+        <BookingDetailsDialog target={booking} branchId={branch.id} onClose={() => setBooking(null)} />
+      ) : null}
       </div>
     </div>
   )
@@ -294,7 +316,7 @@ function MonthView({
                   key={ev.id}
                   type="button"
                   className={eventChipSolidClass(ev.color, 'shrink-0 text-left')}
-                  title={ev.title}
+                  title={ev.financials ? `${ev.title} · ${paymentStatusLabels[ev.financials.payment_status]}` : ev.title}
                   onClick={(e) => {
                     e.stopPropagation()
                     onOpenSchedule(cell.dateKey!, ev)
@@ -310,6 +332,11 @@ function MonthView({
                       {ev.title}
                     </>
                   )}
+                  {ev.financials ? (
+                    <span className="block truncate text-[10px] font-normal">
+                      {paymentStatusLabels[ev.financials.payment_status]}
+                    </span>
+                  ) : null}
                 </button>
               ))}
               {more > 0 ? (
@@ -452,6 +479,11 @@ function AllDayRow({
                 }}
               >
                 {ev.title}
+                {ev.financials ? (
+                  <span className="block truncate text-[10px] font-normal">
+                    {paymentStatusLabels[ev.financials.payment_status]}
+                  </span>
+                ) : null}
               </button>
             ))}
           </div>
@@ -490,14 +522,17 @@ function TimedEventsOverlay({
               'text-[10px] text-left',
             )}
             style={{ top: `${top}rem`, minHeight: `${height}rem` }}
-            title={ev.title}
+            title={ev.financials ? `${ev.title} · ${paymentStatusLabels[ev.financials.payment_status]}` : ev.title}
             onClick={(e) => {
               e.stopPropagation()
               onOpenSchedule(ev.date, ev)
             }}
           >
             <span className="block font-semibold">{ev.title}</span>
-            <span className="opacity-90">{manilaTimeLabel(ev.startAt!)}</span>
+            <span className="opacity-90">
+              {manilaTimeLabel(ev.startAt!)}
+              {ev.financials ? ` · ${paymentStatusLabels[ev.financials.payment_status]}` : ''}
+            </span>
           </button>
         )
       })}

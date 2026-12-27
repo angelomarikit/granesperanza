@@ -14,6 +14,7 @@ export function appointmentsToCalendarEvents(
   return rows.map((row) => ({
     id: `appt-${row.id}`,
     appointmentId: row.id,
+    booking: { type: 'appointment' as const, id: row.id },
     kind: 'appointment' as const,
     date: manilaDateKey(row.start_at),
     title: serviceMap.get(row.catalog_item_id) ?? 'Appointment',
@@ -25,6 +26,6 @@ export function appointmentsToCalendarEvents(
     status: row.status,
     color: appointmentStatusColor(row.status),
     description: `Status: ${appointmentStatusLabel(row.status)}`,
-    statusEditable: row.status !== 'completed',
+    statusEditable: row.status !== 'completed' && row.status !== 'cancelled',
   }))
 }

@@ -8,6 +8,7 @@ import { DataTable, DataTableBody, DataTableHead } from '@/core/ui/DataTable'
 import { Input } from '@/core/ui/Input'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { EmptyState, ErrorState, LoadingState } from '@/core/ui/PageStates'
+import { CustomerDetailsDialog } from '@/domains/billing/CustomerDetailsDialog'
 import { useToast } from '@/core/ui/Toast'
 
 export function CustomersPage() {
@@ -18,6 +19,7 @@ export function CustomersPage() {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [search, setSearch] = useState('')
+  const [selectedCustomer, setSelectedCustomer] = useState<{ id: string; branchId: string } | null>(null)
 
   const query = useQuery({
     queryKey: ['customers', branch?.id],
@@ -149,8 +151,23 @@ export function CustomersPage() {
               </DataTableHead>
               <DataTableBody>
                 {filteredRows.map((c) => (
-                  <tr key={c.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium">{c.full_name}</td>
+                  <tr
+                    key={c.id}
+                    className="cursor-pointer hover:bg-slate-50"
+                    onClick={() => setSelectedCustomer({ id: c.id, branchId: branch.id })}
+                  >
+                    <td className="px-4 py-3 font-medium">
+                      <button
+                        type="button"
+                        className="text-left underline decoration-slate-300 underline-offset-4 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setSelectedCustomer({ id: c.id, branchId: branch.id })
+                        }}
+                      >
+                        {c.full_name}
+                      </button>
+                    </td>
                     <td className="px-4 py-3">{c.email ?? '—'}</td>
                     <td className="px-4 py-3">{c.phone ?? '—'}</td>
                   </tr>
@@ -160,6 +177,14 @@ export function CustomersPage() {
           )}
         </section>
       )}
+      {selectedCustomer && selectedCustomer.branchId === branch.id ? (
+        <CustomerDetailsDialog
+          key={selectedCustomer.id}
+          customerId={selectedCustomer.id}
+          branchId={branch.id}
+          onClose={() => setSelectedCustomer(null)}
+        />
+      ) : null}
     </div>
   )
 }

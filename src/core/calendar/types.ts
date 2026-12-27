@@ -1,3 +1,5 @@
+import type { BillingRef, Financials } from '@/core/data/billing'
+
 export type CalendarViewMode = 'month' | 'week' | 'day'
 
 export type CalendarEventColor =
@@ -32,4 +34,6 @@ export type CalendarEvent = {
   appointmentId?: string
   status?: string
   statusEditable?: boolean
+  booking?: BillingRef
+  financials?: Financials
 }

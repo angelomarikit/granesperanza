@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { Button } from '@/core/ui/Button'
 import { Input } from '@/core/ui/Input'
+import { CustomerNoteField } from '@/public/booking/forms/CustomerNoteField'
 import { submitReceptionInquiry } from '@/public/data/publicBooking'
 
 export function ReceptionBookingForm({
@@ -14,6 +15,7 @@ export function ReceptionBookingForm({
   const [contactName, setContactName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [customerNote, setCustomerNote] = useState('')
   const [eventDate, setEventDate] = useState('')
   const [guestCount, setGuestCount] = useState('80')
   const [requirements, setRequirements] = useState('')
@@ -28,6 +30,7 @@ export function ReceptionBookingForm({
         contactName,
         email,
         phone: phone || undefined,
+        customerNote: customerNote.trim() || undefined,
         eventDate,
         guestCount: guests,
         requirements,
@@ -89,6 +92,7 @@ export function ReceptionBookingForm({
         required
       />
       <Input label="Phone" name="phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      <CustomerNoteField value={customerNote} onChange={setCustomerNote} />
       <Input
         label="Requirements (optional)"
         name="requirements"

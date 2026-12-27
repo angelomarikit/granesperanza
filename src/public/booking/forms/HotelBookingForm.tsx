@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { Button } from '@/core/ui/Button'
 import { Input } from '@/core/ui/Input'
+import { CustomerNoteField } from '@/public/booking/forms/CustomerNoteField'
 import { Select } from '@/core/ui/Select'
 import { bookHotelStay, fetchHotelAvailability } from '@/public/data/publicBooking'
 import { formatMinorUnits } from '@/lib/money'
@@ -15,6 +16,7 @@ export function HotelBookingForm({ onSuccess }: { onSuccess?: () => void }) {
   const [guestName, setGuestName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [customerNote, setCustomerNote] = useState('')
 
   const availabilityQuery = useQuery({
     queryKey: ['public-hotel-avail', checkIn, checkOut],
@@ -36,6 +38,7 @@ export function HotelBookingForm({ onSuccess }: { onSuccess?: () => void }) {
         guestName,
         email,
         phone: phone || undefined,
+        customerNote: customerNote.trim() || undefined,
       })
       if (result.error) throw new Error(result.error)
     },
@@ -127,6 +130,7 @@ export function HotelBookingForm({ onSuccess }: { onSuccess?: () => void }) {
         required
       />
       <Input label="Phone" name="phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      <CustomerNoteField value={customerNote} onChange={setCustomerNote} />
       {bookMutation.error ? (
         <p className="text-sm text-red-600" role="alert">
           {(bookMutation.error as Error).message}

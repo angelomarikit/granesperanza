@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 
 import type { CalendarEvent } from '@/core/calendar/types'
-import { GoogleStyleCalendar } from '@/core/calendar/GoogleStyleCalendar'
+import { BillingCalendar, BookingListDialog, BookingPaymentCell, useBranchBookingBilling } from '@/domains/billing/BillingCalendar'
+import type { BillingRef } from '@/core/data/billing'
 import { eachDateKeyUntil, manilaDateKey } from '@/core/calendar/utils'
 import {
   bookHotelStay,
@@ -31,6 +32,8 @@ import { parseMajorToMinor } from '@/lib/money'
 export function HotelStaysPage() {
   const { branch, loading: branchLoading } = useActiveBranch()
   const queryClient = useQueryClient()
+  const [billingTarget, setBillingTarget] = useState<BillingRef | null>(null)
+  const billingQuery = useBranchBookingBilling(branch?.id)
   const { push } = useToast()
 
   const [typeName, setTypeName] = useState('')
@@ -138,6 +141,9 @@ export function HotelStaysPage() {
         if (!overlapsVisible(night, range.from, range.to)) continue
         out.push({
           id: `${s.id}-${night}`,
+          kind: 'stay',
+          status: s.status,
+          booking: { type: 'hotel', id: s.id },
           date: night,
           title: s.guest_name,
           subtitle: `Stay · ${s.status.replace(/_/g, ' ')}`,
@@ -163,7 +169,7 @@ export function HotelStaysPage() {
         description="Confirmed stays cannot overlap on the same room (Postgres exclusion constraint)."
       />
 
-      <GoogleStyleCalendar
+      <BillingCalendar
         events={calendarEvents}
         loading={staysQuery.isLoading}
         onRangeChange={onRangeChange}
@@ -229,6 +235,7 @@ export function HotelStaysPage() {
               <th className="px-4 py-3">Check-out</th>
               <th className="px-4 py-3">Extra beds</th>
               <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Payment</th>
             </tr>
           </DataTableHead>
           <DataTableBody>
@@ -239,11 +246,30 @@ export function HotelStaysPage() {
                 <td className="px-4 py-3">{formatManilaDate(s.check_out)}</td>
                 <td className="px-4 py-3">{s.extra_beds ?? 0}</td>
                 <td className="px-4 py-3">{s.status}</td>
+                <td className="px-4 py-3">
+                  <BookingPaymentCell
+                    record={billingQuery.data?.get(`hotel:${s.id}`)}
+                    target={{ type: 'hotel', id: s.id }}
+                    onOpen={setBillingTarget}
+                  />
+                </td>
               </tr>
             ))}
           </DataTableBody>
         </DataTable>
       )}
+      {billingQuery.error ? (
+        <ErrorState
+          title="Could not load payment statuses"
+          message={billingQuery.error.message}
+          onRetry={() => void billingQuery.refetch()}
+        />
+      ) : null}
+      <BookingListDialog
+        target={billingTarget}
+        branchId={branch.id}
+        onClose={() => setBillingTarget(null)}
+      />
     </div>
   )
 }

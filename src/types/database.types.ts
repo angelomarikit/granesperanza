@@ -39,8 +39,194 @@ export type Database = {
   }
   public: {
     Tables: {
+      billing_accounts: {
+        Row: {
+          id: string
+          organization_id: string
+          business_id: string
+          branch_id: string
+          appointment_id: string | null
+          event_inquiry_id: string | null
+          hotel_stay_id: string | null
+          sale_id: string | null
+          quoted_minor: number | null
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          organization_id: string
+          business_id: string
+          branch_id: string
+          appointment_id?: string | null
+          event_inquiry_id?: string | null
+          hotel_stay_id?: string | null
+          sale_id?: string | null
+          quoted_minor?: number | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          business_id?: string
+          branch_id?: string
+          appointment_id?: string | null
+          event_inquiry_id?: string | null
+          hotel_stay_id?: string | null
+          sale_id?: string | null
+          quoted_minor?: number | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      billing_entries: {
+        Row: {
+          id: string
+          account_id: string
+          organization_id: string
+          business_id: string
+          branch_id: string
+          entry_type: string
+          kind: string
+          amount_minor: number
+          method: string
+          reference: string | null
+          created_by: string | null
+          created_at: string
+          idempotency_key: string
+          request_data: Json
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          account_id: string
+          organization_id: string
+          business_id: string
+          branch_id: string
+          entry_type: string
+          kind: string
+          amount_minor: number
+          method: string
+          reference?: string | null
+          created_by?: string | null
+          created_at?: string
+          idempotency_key: string
+          request_data: Json
+        }
+        Update: {
+          id?: string
+          account_id?: string
+          organization_id?: string
+          business_id?: string
+          branch_id?: string
+          entry_type?: string
+          kind?: string
+          amount_minor?: number
+          method?: string
+          reference?: string | null
+          created_by?: string | null
+          created_at?: string
+          idempotency_key?: string
+          request_data?: Json
+        }
+        Relationships: []
+      }
+      booking_cancellations: {
+        Row: {
+          id: string
+          organization_id: string
+          business_id: string
+          branch_id: string
+          booking_type: string
+          booking_id: string
+          previous_status: string
+          reason: string
+          cancelled_by: string | null
+          cancelled_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          organization_id: string
+          business_id: string
+          branch_id: string
+          booking_type: string
+          booking_id: string
+          previous_status: string
+          reason: string
+          cancelled_by?: string | null
+          cancelled_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          business_id?: string
+          branch_id?: string
+          booking_type?: string
+          booking_id?: string
+          previous_status?: string
+          reason?: string
+          cancelled_by?: string | null
+          cancelled_at?: string
+        }
+        Relationships: []
+      }
+      pos_attachments: {
+        Row: {
+          id: string
+          organization_id: string
+          business_id: string
+          branch_id: string
+          sale_id: string | null
+          account_id: string | null
+          object_path: string
+          mime_type: string
+          size_bytes: number
+          status: string
+          uploaded_by: string | null
+          created_at: string
+          removed_by: string | null
+          removed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          organization_id: string
+          business_id: string
+          branch_id: string
+          sale_id?: string | null
+          account_id?: string | null
+          object_path: string
+          mime_type: string
+          size_bytes: number
+          status?: string
+          uploaded_by?: string | null
+          created_at?: string
+          removed_by?: string | null
+          removed_at?: string | null
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          business_id?: string
+          branch_id?: string
+          sale_id?: string | null
+          account_id?: string | null
+          object_path?: string
+          mime_type?: string
+          size_bytes?: number
+          status?: string
+          uploaded_by?: string | null
+          created_at?: string
+          removed_by?: string | null
+          removed_at?: string | null
+        }
+        Relationships: []
+      }
       appointments: {
         Row: {
+          quoted_price_minor: number | null
+          customer_note: string | null
           branch_id: string
           business_id: string
           catalog_item_id: string
@@ -57,6 +243,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          quoted_price_minor?: number | null
+          customer_note?: string | null
           branch_id: string
           business_id: string
           catalog_item_id: string
@@ -72,6 +260,8 @@ export type Database = {
           status?: string
         }
         Update: {
+          quoted_price_minor?: number | null
+          customer_note?: string | null
           branch_id?: string
           business_id?: string
           catalog_item_id?: string
@@ -506,6 +696,7 @@ export type Database = {
       }
       event_inquiries: {
         Row: {
+          customer_note: string | null
           branch_id: string
           business_id: string
           contact_email: string | null
@@ -522,6 +713,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          customer_note?: string | null
           branch_id: string
           business_id: string
           contact_email?: string | null
@@ -537,6 +729,7 @@ export type Database = {
           status?: string
         }
         Update: {
+          customer_note?: string | null
           branch_id?: string
           business_id?: string
           contact_email?: string | null
@@ -787,6 +980,8 @@ export type Database = {
       }
       hotel_stays: {
         Row: {
+          quoted_room_minor: number | null
+          customer_note: string | null
           extra_beds: number
           branch_id: string
           business_id: string
@@ -803,6 +998,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          quoted_room_minor?: number | null
+          customer_note?: string | null
           extra_beds?: number
           branch_id: string
           business_id: string
@@ -818,6 +1015,8 @@ export type Database = {
           status?: string
         }
         Update: {
+          quoted_room_minor?: number | null
+          customer_note?: string | null
           extra_beds?: number
           branch_id?: string
           business_id?: string
@@ -1493,6 +1692,8 @@ export type Database = {
       }
       sales: {
         Row: {
+          checkout_request: Json | null
+          settlement_type: string
           branch_id: string
           business_id: string
           created_at: string
@@ -1511,6 +1712,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          checkout_request?: Json | null
+          settlement_type?: string
           branch_id: string
           business_id: string
           created_at?: string
@@ -1528,6 +1731,8 @@ export type Database = {
           total_minor: number
         }
         Update: {
+          checkout_request?: Json | null
+          settlement_type?: string
           branch_id?: string
           business_id?: string
           created_at?: string
@@ -1766,6 +1971,152 @@ export type Database = {
       }
     }
     Functions: {
+      branch_has_capability: {
+        Args: {
+          p_branch_id: string
+          p_capability: string
+        }
+        Returns: boolean
+      }
+      cancel_scheduled_booking: {
+        Args: {
+          p_type: string
+          p_id: string
+          p_reason: string
+        }
+        Returns: Json
+      }
+      checkout_pos_sale: {
+        Args: {
+          p_branch_id: string
+          p_customer_id: string
+          p_lines: Json
+          p_payment_method: string
+          p_idempotency_key: string
+          p_amount_minor?: number | null
+          p_kind?: string | null
+          p_reference?: string | null
+        }
+        Returns: Json
+      }
+      complete_pos_attachment: {
+        Args: {
+          p_id: string
+        }
+        Returns: undefined
+      }
+      finalize_booking_sale: {
+        Args: {
+          p_type: string
+          p_id: string
+          p_lines?: Json | null
+          p_amount_minor?: number | null
+          p_method?: string | null
+          p_kind?: string | null
+          p_reference?: string | null
+          p_idempotency_key?: string | null
+        }
+        Returns: Json
+      }
+      get_billing_detail: {
+        Args: {
+          p_type: string
+          p_id: string
+        }
+        Returns: Json
+      }
+      get_customer_spending: {
+        Args: {
+          p_customer_id: string
+          p_from?: string | null
+          p_to?: string | null
+          p_limit?: number | null
+          p_offset?: number | null
+        }
+        Returns: Json
+      }
+      link_booking_customer: {
+        Args: {
+          p_type: string
+          p_id: string
+          p_customer_id?: string | null
+          p_create?: boolean | null
+        }
+        Returns: Json
+      }
+      list_branch_bookings: {
+        Args: {
+          p_branch_id: string
+          p_from?: string | null
+          p_to?: string | null
+          p_include_cancelled?: boolean | null
+          p_search?: string | null
+          p_limit?: number | null
+          p_offset?: number | null
+        }
+        Returns: Json
+      }
+      list_pos_attachments: {
+        Args: {
+          p_type: string
+          p_id: string
+        }
+        Returns: Json
+      }
+      list_sales_billing: {
+        Args: {
+          p_branch_id: string
+          p_sale_ids: string[]
+        }
+        Returns: Json
+      }
+      prepare_pos_attachment: {
+        Args: {
+          p_type: string
+          p_id: string
+          p_mime_type: string
+          p_size_bytes: number
+        }
+        Returns: Json
+      }
+      public_book_with_note: {
+        Args: {
+          p_journey: string
+          p_args: Json
+          p_customer_note?: string | null
+        }
+        Returns: Json
+      }
+      record_billing_payment: {
+        Args: {
+          p_type: string
+          p_id: string
+          p_amount_minor: number
+          p_method: string
+          p_kind: string
+          p_reference?: string | null
+          p_idempotency_key?: string | null
+          p_expected_total_minor?: number | null
+        }
+        Returns: Json
+      }
+      refund_cancelled_booking: {
+        Args: {
+          p_type: string
+          p_id: string
+          p_amount_minor: number
+          p_method: string
+          p_reason: string
+          p_idempotency_key: string
+        }
+        Returns: Json
+      }
+      remove_pos_attachment: {
+        Args: {
+          p_id: string
+        }
+        Returns: undefined
+      }
       _branch_kpi_core: {
         Args: {
           p_branch_id: string

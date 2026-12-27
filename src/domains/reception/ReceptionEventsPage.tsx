@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 
 import type { CalendarEvent } from '@/core/calendar/types'
-import { GoogleStyleCalendar } from '@/core/calendar/GoogleStyleCalendar'
+import { BillingCalendar, BookingListDialog, BookingPaymentCell, useBranchBookingBilling } from '@/domains/billing/BillingCalendar'
+import type { BillingRef } from '@/core/data/billing'
 import { manilaDateKey } from '@/core/calendar/utils'
 import {
   confirmEventReservation,
@@ -26,6 +27,8 @@ import { parseMajorToMinor } from '@/lib/money'
 export function ReceptionEventsPage() {
   const { branch, loading: branchLoading } = useActiveBranch()
   const queryClient = useQueryClient()
+  const [billingTarget, setBillingTarget] = useState<BillingRef | null>(null)
+  const billingQuery = useBranchBookingBilling(branch?.id)
   const { push } = useToast()
   const [contactName, setContactName] = useState('')
   const [eventDate, setEventDate] = useState('')
@@ -99,6 +102,9 @@ export function ReceptionEventsPage() {
       .filter((r) => inRange(r.event_date, range.from, range.to))
       .map((r) => ({
         id: r.id,
+        kind: 'inquiry' as const,
+        status: r.status,
+        booking: { type: 'event' as const, id: r.id },
         date: r.event_date,
         title: r.contact_name,
         subtitle: `${r.guest_count} guests · ${r.status.replace(/_/g, ' ')}`,
@@ -117,7 +123,7 @@ export function ReceptionEventsPage() {
         description="Inquiry is not a confirmed booking until you confirm with a quote."
       />
 
-      <GoogleStyleCalendar
+      <BillingCalendar
         events={calendarEvents}
         loading={listQuery.isLoading}
         onRangeChange={onRangeChange}
@@ -154,6 +160,7 @@ export function ReceptionEventsPage() {
               <th className="px-4 py-3">Date</th>
               <th className="px-4 py-3">Guests</th>
               <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Payment</th>
               <th className="px-4 py-3" />
             </tr>
           </DataTableHead>
@@ -164,6 +171,13 @@ export function ReceptionEventsPage() {
                 <td className="px-4 py-3">{formatManilaDate(row.event_date)}</td>
                 <td className="px-4 py-3">{row.guest_count}</td>
                 <td className="px-4 py-3 capitalize">{row.status}</td>
+                <td className="px-4 py-3">
+                  <BookingPaymentCell
+                    record={billingQuery.data?.get(`event:${row.id}`)}
+                    target={{ type: 'event', id: row.id }}
+                    onOpen={setBillingTarget}
+                  />
+                </td>
                 <td className="px-4 py-3">
                   {row.status === 'inquiry' ? (
                     <Button
@@ -181,6 +195,18 @@ export function ReceptionEventsPage() {
           </DataTableBody>
         </DataTable>
       )}
+      {billingQuery.error ? (
+        <ErrorState
+          title="Could not load payment statuses"
+          message={billingQuery.error.message}
+          onRetry={() => void billingQuery.refetch()}
+        />
+      ) : null}
+      <BookingListDialog
+        target={billingTarget}
+        branchId={branch.id}
+        onClose={() => setBillingTarget(null)}
+      />
     </div>
   )
 }

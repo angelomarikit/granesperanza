@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 
 import { Button } from '@/core/ui/Button'
 import { Input } from '@/core/ui/Input'
+import { CustomerNoteField } from '@/public/booking/forms/CustomerNoteField'
 import { Select } from '@/core/ui/Select'
 import { bookSalonAppointment, fetchPublicServices } from '@/public/data/publicBooking'
 const SALON_BRANCHES = [
@@ -19,6 +20,7 @@ export function SalonBookingForm({ onSuccess }: { onSuccess?: () => void }) {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [customerNote, setCustomerNote] = useState('')
 
   const servicesQuery = useQuery({
     queryKey: ['public-services', branchCode],
@@ -43,6 +45,7 @@ export function SalonBookingForm({ onSuccess }: { onSuccess?: () => void }) {
         fullName,
         email,
         phone: phone || undefined,
+        customerNote: customerNote.trim() || undefined,
       })
       if (result.error) throw new Error(result.error)
     },
@@ -117,6 +120,7 @@ export function SalonBookingForm({ onSuccess }: { onSuccess?: () => void }) {
         required
       />
       <Input label="Phone" name="phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      <CustomerNoteField value={customerNote} onChange={setCustomerNote} />
       {selectedService ? (
         <p className="text-xs text-[var(--public-text-muted)]">
           Duration: {selectedService.duration_minutes} minutes.
