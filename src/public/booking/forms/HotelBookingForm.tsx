@@ -1,15 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Button } from '@/core/ui/Button'
 import { Input } from '@/core/ui/Input'
 import { CustomerNoteField } from '@/public/booking/forms/CustomerNoteField'
 import { Select } from '@/core/ui/Select'
+import {
+  hotelRoomDescription,
+  hotelRoomLabel,
+  isHotelRoomAvailable,
+  sortHotelRoomTypes,
+} from '@/public/data/hotelRoomTypes'
 import { bookHotelStay, fetchHotelAvailability } from '@/public/data/publicBooking'
 import { formatMinorUnits } from '@/lib/money'
 
 export function HotelBookingForm({ onSuccess }: { onSuccess?: () => void }) {
   const queryClient = useQueryClient()
+  const submitting = useRef(false)
   const [done, setDone] = useState(false)
   const [checkIn, setCheckIn] = useState('')
   const [checkOut, setCheckOut] = useState('')
@@ -19,19 +26,49 @@ export function HotelBookingForm({ onSuccess }: { onSuccess?: () => void }) {
   const [phone, setPhone] = useState('')
   const [customerNote, setCustomerNote] = useState('')
 
+  const validDates = Boolean(checkIn && checkOut && checkOut > checkIn)
   const availabilityQuery = useQuery({
     queryKey: ['public-hotel-avail', checkIn, checkOut],
     queryFn: () => fetchHotelAvailability(checkIn, checkOut),
-    enabled: Boolean(checkIn && checkOut && checkOut > checkIn),
+    enabled: validDates,
+    staleTime: 0,
   })
 
-  const options = availabilityQuery.data?.data ?? []
+  const availabilityError =
+    availabilityQuery.data?.error ??
+    (availabilityQuery.error ? availabilityQuery.error.message || 'Unable to check availability.' : null)
+  const ready = validDates && !availabilityQuery.isFetching && !availabilityError && Boolean(availabilityQuery.data)
+  const options = ready ? sortHotelRoomTypes(availabilityQuery.data?.data ?? []) : []
+  const selected = options.find((o) => o.room_type_id === roomTypeId)
+  const selectedAvailable = selected ? isHotelRoomAvailable(selected) : false
 
   const bookMutation = useMutation({
     mutationFn: async () => {
       if (!roomTypeId || !guestName.trim() || !email.trim()) {
         throw new Error('Select a room type and enter guest details.')
       }
+      if (!validDates) {
+        throw new Error('Choose a check-out date after your check-in date.')
+      }
+      if (!selectedAvailable) {
+        throw new Error('This room type is unavailable for the selected dates. Choose another room type or change your dates.')
+      }
+
+      const queryKey = ['public-hotel-avail', checkIn, checkOut]
+      let fresh: Awaited<ReturnType<typeof fetchHotelAvailability>>
+      try {
+        fresh = await fetchHotelAvailability(checkIn, checkOut)
+      } catch {
+        fresh = { data: null, error: 'Unable to check availability. Please try again.' }
+      }
+      queryClient.setQueryData(queryKey, fresh)
+      if (fresh.error) throw new Error(fresh.error)
+
+      const current = fresh.data?.find((o) => o.room_type_id === roomTypeId)
+      if (!current || !isHotelRoomAvailable(current)) {
+        throw new Error('This room type is unavailable for the selected dates. Choose another room type or change your dates.')
+      }
+
       const result = await bookHotelStay({
         roomTypeId,
         checkIn,
@@ -41,9 +78,13 @@ export function HotelBookingForm({ onSuccess }: { onSuccess?: () => void }) {
         phone: phone || undefined,
         customerNote: customerNote.trim() || undefined,
       })
-      if (result.error) throw new Error(result.error)
+      if (result.error) {
+        void queryClient.invalidateQueries({ queryKey: ['public-hotel-avail'] })
+        throw new Error(result.error)
+      }
     },
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['public-hotel-avail'] })
       if (onSuccess) onSuccess()
       else setDone(true)
     },
@@ -52,6 +93,9 @@ export function HotelBookingForm({ onSuccess }: { onSuccess?: () => void }) {
         setRoomTypeId('')
         void queryClient.invalidateQueries({ queryKey: ['public-hotel-avail'] })
       }
+    },
+    onSettled: () => {
+      submitting.current = false
     },
   })
 
@@ -63,11 +107,29 @@ export function HotelBookingForm({ onSuccess }: { onSuccess?: () => void }) {
     )
   }
 
+  const pending = bookMutation.isPending
+
+  function changeDate(kind: 'checkIn' | 'checkOut', value: string) {
+    if (kind === 'checkIn') setCheckIn(value)
+    else setCheckOut(value)
+    setRoomTypeId('')
+    bookMutation.reset()
+  }
+
+  function changeRoom(value: string) {
+    const room = options.find((o) => o.room_type_id === value)
+    if (value && (!room || !isHotelRoomAvailable(room))) return
+    setRoomTypeId(value)
+    bookMutation.reset()
+  }
+
   return (
     <form
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
+        if (submitting.current) return
+        submitting.current = true
         bookMutation.mutate()
       }}
     >
@@ -77,10 +139,8 @@ export function HotelBookingForm({ onSuccess }: { onSuccess?: () => void }) {
           name="checkIn"
           type="date"
           value={checkIn}
-          onChange={(e) => {
-            setCheckIn(e.target.value)
-            setRoomTypeId('')
-          }}
+          disabled={pending}
+          onChange={(e) => changeDate('checkIn', e.target.value)}
           required
         />
         <Input
@@ -88,43 +148,118 @@ export function HotelBookingForm({ onSuccess }: { onSuccess?: () => void }) {
           name="checkOut"
           type="date"
           value={checkOut}
-          onChange={(e) => {
-            setCheckOut(e.target.value)
-            setRoomTypeId('')
-          }}
+          disabled={pending}
+          onChange={(e) => changeDate('checkOut', e.target.value)}
           required
         />
       </div>
-      {availabilityQuery.isFetching ? (
-        <p className="text-sm text-[var(--public-text-muted)]">Checking availability…</p>
-      ) : availabilityQuery.data?.error ? (
-        <p className="text-sm text-red-600" role="alert">
-          {availabilityQuery.data.error}
+      {checkIn && checkOut && !validDates ? (
+        <p className="text-sm text-red-700" role="alert">
+          Choose a check-out date after your check-in date.
         </p>
+      ) : validDates && availabilityQuery.isFetching ? (
+        <p className="text-sm text-[var(--public-text-muted)]" role="status">
+          Checking availability…
+        </p>
+      ) : validDates && availabilityError ? (
+        <div className="space-y-2">
+          <p className="text-sm text-red-700" role="alert">
+            {availabilityError}
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              bookMutation.reset()
+              void availabilityQuery.refetch()
+            }}
+          >
+            Try again
+          </Button>
+        </div>
       ) : (
-        <Select
-          label="Room type"
-          name="roomType"
-          value={roomTypeId}
-          onChange={(e) => setRoomTypeId(e.target.value)}
-          options={[
-            {
-              value: '',
-              label: checkIn && checkOut ? 'Select room type…' : 'Choose dates first',
-            },
-            ...options
-              .filter((o) => Number(o.available_rooms) > 0)
-              .map((o) => ({
+        <div className="space-y-3">
+          <Select
+            label="Room type"
+            name="roomType"
+            value={selectedAvailable ? roomTypeId : ''}
+            disabled={!validDates || pending}
+            onChange={(e) => changeRoom(e.target.value)}
+            options={[
+              {
+                value: '',
+                label: checkIn && checkOut ? 'Select room type…' : 'Choose dates first',
+              },
+              ...options.map((o) => ({
                 value: o.room_type_id,
-                label: `${o.room_type_name} · ${formatMinorUnits(o.base_rate_minor)}/night · ${o.available_rooms} left`,
+                label: hotelRoomLabel(o),
+                disabled: !isHotelRoomAvailable(o),
               })),
-          ]}
-        />
+            ]}
+          />
+          {ready && options.length > 0 ? (
+            <div className="space-y-2">
+              <ul
+                aria-label="Room type details"
+                className="divide-y divide-[var(--public-border)] rounded-lg border border-[var(--public-border)]"
+              >
+                {options.map((o) => {
+                  const available = isHotelRoomAvailable(o)
+                  const description = hotelRoomDescription(o)
+                  const isSelected = selectedAvailable && o.room_type_id === roomTypeId
+                  return (
+                    <li
+                      key={o.room_type_id}
+                      className={`px-3 py-2.5 text-sm ${isSelected ? 'bg-[var(--color-ivory)]' : ''}`}
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                        <span className="font-medium text-[var(--color-text)]">{o.room_type_name}</span>
+                        <span className={available ? 'text-[var(--color-text)]' : 'font-medium text-[var(--public-text-muted)]'}>
+                          {available ? `${o.available_rooms} left` : 'Unavailable'}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs leading-relaxed text-[var(--public-text-muted)]">
+                        {description ? `${description} · ` : ''}
+                        {formatMinorUnits(o.base_rate_minor)}/night
+                      </p>
+                    </li>
+                  )
+                })}
+              </ul>
+              {options.some((o) => hotelRoomDescription(o)) ? (
+                <p className="text-xs leading-relaxed text-[var(--public-text-muted)]">
+                  One extra bed accommodates one additional guest. Request it from the hotel; any
+                  extra-bed charge is added to your folio at check-in.
+                </p>
+              ) : null}
+              {!options.some(isHotelRoomAvailable) ? (
+                <p className="text-sm text-[var(--public-text-muted)]" role="status">
+                  No rooms are available for the selected dates. Choose different dates.
+                </p>
+              ) : options.some((o) => !isHotelRoomAvailable(o)) ? (
+                <p className="text-xs leading-relaxed text-[var(--public-text-muted)]">
+                  Unavailable room types have no rooms open for the selected dates.
+                </p>
+              ) : null}
+              {roomTypeId && !selectedAvailable && !bookMutation.error ? (
+                <p className="text-sm text-red-700" role="alert">
+                  Your selected room type is no longer available. Choose another room type or change your dates.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {ready && options.length === 0 ? (
+            <p className="text-sm text-[var(--public-text-muted)]" role="status">
+              No rooms are available for the selected dates. Choose different dates.
+            </p>
+          ) : null}
+        </div>
       )}
       <Input
         label="Guest name"
         name="guestName"
         value={guestName}
+        disabled={pending}
         onChange={(e) => setGuestName(e.target.value)}
         required
       />
@@ -133,18 +268,30 @@ export function HotelBookingForm({ onSuccess }: { onSuccess?: () => void }) {
         name="email"
         type="email"
         value={email}
+        disabled={pending}
         onChange={(e) => setEmail(e.target.value)}
         required
       />
-      <Input label="Phone" name="phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      <Input
+        label="Phone"
+        name="phone"
+        value={phone}
+        disabled={pending}
+        onChange={(e) => setPhone(e.target.value)}
+      />
       <CustomerNoteField value={customerNote} onChange={setCustomerNote} />
-      {bookMutation.error ? (
-        <p className="text-sm text-red-600" role="alert">
+      {bookMutation.error &&
+      !(validDates && availabilityError && bookMutation.error.message === availabilityError) ? (
+        <p className="text-sm text-red-700" role="alert">
           {(bookMutation.error as Error).message}
         </p>
       ) : null}
-      <Button type="submit" className="w-full" disabled={bookMutation.isPending || !roomTypeId}>
-        {bookMutation.isPending ? 'Booking…' : 'Confirm reservation'}
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={pending || !ready || !selectedAvailable}
+      >
+        {pending ? 'Booking…' : 'Confirm reservation'}
       </Button>
     </form>
   )
