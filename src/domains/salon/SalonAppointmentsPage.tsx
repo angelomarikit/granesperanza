@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 
 import type { AppointmentStaffStatus } from '@/core/calendar/appointment-status'
 import { appointmentsToCalendarEvents } from '@/core/calendar/map-appointment-events'
@@ -28,6 +29,21 @@ import { parseMajorToMinor } from '@/lib/money'
 
 export function SalonAppointmentsPage() {
   const { branch, loading: branchLoading } = useActiveBranch()
+  const location = useLocation()
+  const salonBranchId = branch?.division === 'salon_clinic' ? branch.id : null
+
+  useEffect(() => {
+    if (branchLoading || !salonBranchId) return
+    if (location.hash !== '#schedule' && location.hash !== '#book-appointment') return
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(location.hash.slice(1))
+      if (target) {
+        target.scrollIntoView({ block: 'start' })
+        target.focus({ preventScroll: true })
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [branchLoading, salonBranchId, location.hash, location.key])
   const [range, setRange] = useState(DEFAULT_RANGE)
   const onRangeChange = useCallback((r: { from: string; to: string }) => {
     setRange({ from: r.from, to: r.to })
@@ -57,6 +73,8 @@ export function SalonAppointmentsPage() {
     queryKey: ['appointments', branch?.id, range.from, range.to],
     queryFn: () => fetchAppointments(branch!.id, range.from, range.to),
     enabled: Boolean(branch?.id),
+    staleTime: 0,
+    refetchOnMount: 'always',
   })
 
   const services = useMemo(
@@ -124,6 +142,13 @@ export function SalonAppointmentsPage() {
     onError: (e: Error) => push(e.message, 'danger'),
   })
 
+  const rows = apptQuery.data?.data ?? []
+
+  const calendarEvents = useMemo(
+    () => appointmentsToCalendarEvents(rows, serviceMap, staffMap),
+    [rows, serviceMap, staffMap],
+  )
+
   if (branchLoading) return <LoadingState />
   if (!branch || branch.division !== 'salon_clinic') {
     return (
@@ -134,33 +159,91 @@ export function SalonAppointmentsPage() {
     )
   }
 
-  const rows = apptQuery.data?.data ?? []
-
-  const calendarEvents = useMemo(
-    () => appointmentsToCalendarEvents(rows, serviceMap, staffMap),
-    [rows, serviceMap, staffMap],
-  )
-
   return (
     <div className="space-y-8">
       <PageHeader
         title="Appointments"
-        description="Therapist schedules with overlap protection at the database level."
-      />
-
-      <GoogleStyleCalendar
-        events={calendarEvents}
-        loading={apptQuery.isLoading}
-        onRangeChange={onRangeChange}
-        initialFocusDate={manilaDateKey(new Date())}
-        showAppointmentLegend
-        appointmentStatusPending={statusMutation.isPending}
-        onAppointmentStatusChange={(appointmentId, status) =>
-          statusMutation.mutateAsync({ appointmentId, status })
+        description={`View the ${branch.name} schedule and book appointments with a therapist.`}
+        actions={
+          <nav aria-label="Appointments sections" className="flex flex-wrap gap-2">
+            <Link
+              to={{ pathname: location.pathname, search: location.search, hash: '#schedule' }}
+              className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-ivory)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
+            >
+              View schedule
+            </Link>
+            <Link
+              to={{
+                pathname: location.pathname,
+                search: location.search,
+                hash: '#book-appointment',
+              }}
+              className="inline-flex min-h-11 items-center justify-center rounded-[10px] bg-[var(--color-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
+            >
+              Book appointment
+            </Link>
+          </nav>
         }
       />
 
-      <section className="grid max-w-xl gap-4 rounded-xl border border-[var(--color-border)] bg-white p-6">
+      <section
+        id="schedule"
+        aria-labelledby="schedule-heading"
+        tabIndex={-1}
+        className="scroll-mt-4 space-y-4 focus:outline-none"
+      >
+        <div className="border-l-4 border-[var(--color-primary)] pl-4">
+          <h2
+            id="schedule-heading"
+            className="text-xl font-semibold tracking-tight text-[var(--color-espresso)] sm:text-2xl"
+          >
+            Schedule
+          </h2>
+          <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+            Online and staff bookings for {branch.name}. Select an appointment to view details or
+            change its status. Online bookings without a therapist are marked Unassigned.
+          </p>
+        </div>
+
+        {apptQuery.data?.error ? (
+          <ErrorState
+            title="Could not load appointments"
+            message={apptQuery.data.error}
+            onRetry={() => void apptQuery.refetch()}
+          />
+        ) : null}
+
+        <GoogleStyleCalendar
+          events={calendarEvents}
+          loading={apptQuery.isLoading}
+          onRangeChange={onRangeChange}
+          initialFocusDate={manilaDateKey(new Date())}
+          showAppointmentLegend
+          appointmentStatusPending={statusMutation.isPending}
+          onAppointmentStatusChange={(appointmentId, status) =>
+            statusMutation.mutateAsync({ appointmentId, status })
+          }
+        />
+      </section>
+
+      <section
+        id="book-appointment"
+        aria-labelledby="book-appointment-heading"
+        tabIndex={-1}
+        className="grid max-w-xl scroll-mt-4 gap-4 rounded-xl border border-[var(--color-border)] bg-white p-6 focus:outline-none"
+      >
+        <div>
+          <h2
+            id="book-appointment-heading"
+            className="text-xl font-semibold tracking-tight text-[var(--color-espresso)]"
+          >
+            Book an appointment
+          </h2>
+          <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+            Choose a service, therapist, and start time. Overlapping appointments for the same
+            therapist are blocked.
+          </p>
+        </div>
         <Select
           label="Service"
           name="service"
@@ -213,10 +296,11 @@ export function SalonAppointmentsPage() {
 
       {apptQuery.isLoading ? (
         <LoadingState />
-      ) : apptQuery.data?.error ? (
-        <ErrorState message={apptQuery.data.error} />
-      ) : rows.length === 0 ? (
-        <EmptyState title="No appointments this month" description="Schedule one above." />
+      ) : apptQuery.data?.error ? null : rows.length === 0 ? (
+        <EmptyState
+          title="No appointments in this period"
+          description="Online bookings appear here automatically. You can also book an appointment using the form above."
+        />
       ) : (
         <DataTable>
           <DataTableHead>
@@ -237,7 +321,9 @@ export function SalonAppointmentsPage() {
                   })}
                 </td>
                 <td className="px-4 py-3">{serviceMap.get(row.catalog_item_id) ?? '—'}</td>
-                <td className="px-4 py-3">{staffMap.get(row.staff_user_id) ?? '—'}</td>
+                <td className="px-4 py-3">
+                  {row.staff_user_id ? (staffMap.get(row.staff_user_id) ?? 'Staff') : 'Unassigned'}
+                </td>
                 <td className="px-4 py-3 capitalize">{row.status}</td>
                 <td className="px-4 py-3">
                   {row.status === 'scheduled' ? (

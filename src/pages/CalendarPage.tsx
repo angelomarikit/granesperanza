@@ -56,6 +56,8 @@ export function CalendarPage() {
     queryKey: ['appointments', branch?.id, range.from, range.to],
     queryFn: () => fetchAppointments(branch!.id, range.from, range.to),
     enabled: Boolean(branch?.id && branch?.division === 'salon_clinic'),
+    staleTime: 0,
+    refetchOnMount: 'always',
   })
 
   const statusMutation = useMutation({

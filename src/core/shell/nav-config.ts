@@ -3,6 +3,7 @@ import type { BusinessDivision } from '@/types/domain'
 export type NavItem = {
   label: string
   path: string
+  hint?: string
   disabled?: boolean
 }
 
@@ -26,7 +27,13 @@ const operations: NavItem[] = [
 ]
 
 const byDivision: Record<BusinessDivision, NavItem[]> = {
-  salon_clinic: [{ label: 'Appointments', path: '/internal/salon/appointments' }],
+  salon_clinic: [
+    {
+      label: 'Appointments',
+      path: '/internal/salon/appointments',
+      hint: 'Calendar and booking form',
+    },
+  ],
   reception_events: [{ label: 'Event inquiries', path: '/internal/reception/events' }],
   hotel: [
     { label: 'Room allocation', path: '/internal/hotel/allocation' },
