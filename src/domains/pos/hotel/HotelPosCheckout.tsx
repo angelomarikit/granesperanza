@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Minus, Plus, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
@@ -14,12 +14,13 @@ import { EmptyState, ErrorState, LoadingState } from '@/core/ui/PageStates'
 import { Select } from '@/core/ui/Select'
 import { useToast } from '@/core/ui/Toast'
 import { ChargeableRoomPicker } from '@/domains/pos/ChargeableRoomPicker'
+import { PosCartLineEditor } from '@/domains/pos/PosCartLineEditor'
+import { addPosCartItem, posCartSummary, posCheckoutLines, type PosCartLine } from '@/domains/pos/pos-cart'
 import { PosOperationsHeader } from '@/domains/pos/PosOperationsHeader'
 import { posProfileForDivision } from '@/domains/pos/pos-division-config'
 import { formatMinorUnits } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
-type CartLine = CatalogItemRow & { quantity: number }
 type SaleMode = 'in_house' | 'walk_in'
 type CatalogFilter = 'all' | 'service' | 'retail_product'
 
@@ -39,7 +40,7 @@ export function HotelPosCheckout() {
   const [catalogFilter, setCatalogFilter] = useState<CatalogFilter>('all')
   const [guestSearch, setGuestSearch] = useState('')
   const [chargeStayId, setChargeStayId] = useState('')
-  const [cart, setCart] = useState<CartLine[]>([])
+  const [cart, setCart] = useState<PosCartLine[]>([])
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'transfer' | 'other'>('cash')
   const [showAddItem, setShowAddItem] = useState(false)
 
@@ -105,19 +106,14 @@ export function HotelPosCheckout() {
     return catalogItems.filter((i) => i.item_type === catalogFilter)
   }, [catalogItems, catalogFilter])
 
-  const totalMinor = useMemo(
-    () => cart.reduce((sum, l) => sum + l.unit_price_minor * l.quantity, 0),
-    [cart],
-  )
+  const summary = useMemo(() => posCartSummary(cart), [cart])
+  const totalMinor = summary.valid ? summary.total : null
 
   const checkoutMutation = useMutation({
     mutationFn: async () => {
       if (!branch) throw new Error('No workspace')
       if (cart.length === 0) throw new Error('Add items to the ticket')
-      const lines = cart.map((line) => ({
-        catalog_item_id: line.id,
-        quantity: line.quantity,
-      }))
+      const lines = posCheckoutLines(cart)
       const idempotencyKey = crypto.randomUUID()
 
       if (saleMode === 'in_house') {
@@ -158,21 +154,8 @@ export function HotelPosCheckout() {
   })
 
   function addToCart(item: CatalogItemRow) {
-    setCart((prev) => {
-      const existing = prev.find((l) => l.id === item.id)
-      if (existing) {
-        return prev.map((l) => (l.id === item.id ? { ...l, quantity: l.quantity + 1 } : l))
-      }
-      return [...prev, { ...item, quantity: 1 }]
-    })
-  }
-
-  function adjustQty(id: string, delta: number) {
-    setCart((prev) =>
-      prev
-        .map((l) => (l.id === id ? { ...l, quantity: l.quantity + delta } : l))
-        .filter((l) => l.quantity > 0),
-    )
+    if (checkoutMutation.isPending) return
+    setCart((prev) => addPosCartItem(prev, item))
   }
 
   if (branchLoading) return <LoadingState />
@@ -321,42 +304,15 @@ export function HotelPosCheckout() {
           {cart.length === 0 ? (
             <p className="text-sm text-[var(--hotel-text-muted)]">Tap catalog items to build a ticket.</p>
           ) : (
-            <ul className="space-y-2">
-              {cart.map((line) => (
-                <li
-                  key={line.id}
-                  className="flex items-center justify-between gap-2 border-b border-[var(--hotel-gold-ring)] pb-2 text-sm"
-                >
-                  <span className="min-w-0 font-medium">{line.name}</span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      className="rounded border border-[var(--hotel-border)] p-1"
-                      onClick={() => adjustQty(line.id, -1)}
-                      aria-label="Decrease quantity"
-                    >
-                      <Minus className="h-3 w-3" />
-                    </button>
-                    <span className="hotel-tabular w-6 text-center">{line.quantity}</span>
-                    <button
-                      type="button"
-                      className="rounded border border-[var(--hotel-border)] p-1"
-                      onClick={() => adjustQty(line.id, 1)}
-                      aria-label="Increase quantity"
-                    >
-                      <Plus className="h-3 w-3" />
-                    </button>
-                    <span className="hotel-tabular ml-2 w-16 text-right font-semibold">
-                      {formatMinorUnits(line.unit_price_minor * line.quantity)}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <PosCartLineEditor
+              cart={cart}
+              onChange={setCart}
+              disabled={checkoutMutation.isPending}
+            />
           )}
           <p className="border-t border-[var(--hotel-gold-ring)] pt-3 text-lg font-semibold">
             Total{' '}
-            <span className="hotel-tabular float-right">{formatMinorUnits(totalMinor)}</span>
+            <span className="hotel-tabular float-right">{totalMinor === null ? '—' : formatMinorUnits(totalMinor)}</span>
           </p>
 
           {saleMode === 'walk_in' ? (
@@ -380,6 +336,7 @@ export function HotelPosCheckout() {
             disabled={
               checkoutMutation.isPending ||
               cart.length === 0 ||
+              !summary.valid ||
               (saleMode === 'in_house' && !chargeStayId)
             }
             onClick={() => checkoutMutation.mutate()}
@@ -411,8 +368,15 @@ export function HotelPosCheckout() {
                     {saleSettlementLabel(sale)}
                   </span>
                 </span>
-                <span className="hotel-tabular font-semibold">
-                  {formatMinorUnits(sale.total_minor)}
+                <span className="flex items-center gap-3">
+                  {sale.discount_minor > 0 ? (
+                    <span className="hotel-tabular text-xs text-[var(--hotel-text-muted)]">
+                      Discount {formatMinorUnits(sale.discount_minor)}
+                    </span>
+                  ) : null}
+                  <span className="hotel-tabular font-semibold">
+                    {formatMinorUnits(sale.total_minor)}
+                  </span>
                 </span>
               </li>
             ))}

@@ -51,6 +51,7 @@ If you see `docker: command not found`:
 | `20251213070000_m8_checkout_rpc.sql` | `checkout_sale`, `receive_stock`, `post_sale_refund` |
 | `20251213080000_m9_phase2_rls.sql` | RLS for commerce tables |
 | `20251213100000`–`20251213145000` | Phase 3: attendance, expenses, payroll, audit, RLS |
+| `20251227000000_m29_pos_line_pricing.sql` | POS manual unit prices and line discounts for checkout and folio charges |
 
 **Do not** run migrations against production without owner authorization; the linked project is your hosted dev/staging target.
 
