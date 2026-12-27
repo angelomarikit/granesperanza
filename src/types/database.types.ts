@@ -787,6 +787,7 @@ export type Database = {
       }
       hotel_stays: {
         Row: {
+          extra_beds: number
           branch_id: string
           business_id: string
           check_in: string
@@ -802,6 +803,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          extra_beds?: number
           branch_id: string
           business_id: string
           check_in: string
@@ -816,6 +818,7 @@ export type Database = {
           status?: string
         }
         Update: {
+          extra_beds?: number
           branch_id?: string
           business_id?: string
           check_in?: string
@@ -1317,6 +1320,8 @@ export type Database = {
       }
       room_types: {
         Row: {
+          extra_bed_allowed: boolean
+          extra_bed_minor: number
           base_rate_minor: number
           branch_id: string
           business_id: string
@@ -1328,6 +1333,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          extra_bed_allowed?: boolean
+          extra_bed_minor?: number
           base_rate_minor: number
           branch_id: string
           business_id: string
@@ -1338,6 +1345,8 @@ export type Database = {
           organization_id: string
         }
         Update: {
+          extra_bed_allowed?: boolean
+          extra_bed_minor?: number
           base_rate_minor?: number
           branch_id?: string
           business_id?: string
@@ -1820,7 +1829,25 @@ export type Database = {
         Returns: string
       }
       hotel_cancel_stay: { Args: { p_stay_id: string }; Returns: undefined }
-      hotel_check_in_stay: { Args: { p_stay_id: string }; Returns: undefined }
+      hotel_add_extra_beds: {
+        Args: {
+          p_adults?: number
+          p_children?: number
+          p_expected_extra_beds: number
+          p_extra_beds: number
+          p_stay_id: string
+        }
+        Returns: undefined
+      }
+      hotel_check_in_stay: {
+        Args: {
+          p_adults?: number
+          p_children?: number
+          p_extra_beds?: number
+          p_stay_id: string
+        }
+        Returns: undefined
+      }
       hotel_check_out_stay: {
         Args: {
           p_payment_method?: string
@@ -1839,6 +1866,7 @@ export type Database = {
           p_check_out: string
           p_children?: number
           p_customer_id?: string
+          p_extra_beds?: number
           p_expected_arrival?: string
           p_expected_departure?: string
           p_guest_email?: string

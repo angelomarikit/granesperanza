@@ -81,7 +81,7 @@ export function RoomTile({
         <span className="flex shrink-0 items-center gap-1 hotel-tabular">
           {showGuestCount && guests > 0 ? (
             <span>
-              {guests}/{room.max_guests}
+              {guests}/{room.max_guests + (room.extra_beds ?? 0)}
             </span>
           ) : null}
           <ChevronRight className="h-3 w-3 opacity-60" aria-hidden />
@@ -98,7 +98,8 @@ function MiddleSection({ room, guests }: { room: AllocationRoom; guests: number 
     return (
       <div className="mt-auto space-y-1.5">
         <p className="text-[11px] text-[var(--hotel-text-muted)]">
-          Up to <span className="hotel-tabular font-medium text-[var(--hotel-text)]">{room.max_guests}</span> guests
+            Up to <span className="hotel-tabular font-medium text-[var(--hotel-text)]">{room.max_guests}</span> guests
+            {room.extra_bed_allowed ? ' + extra bed' : ''}
         </p>
         <GuestCapacityDots filled={0} max={Math.min(room.max_guests, 6)} />
       </div>

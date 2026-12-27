@@ -66,9 +66,12 @@ export function HotelRoomAllocationPage() {
   }, [branch?.id, queryClient])
 
   const roomTypes = useMemo(() => {
-    const names = new Set((board?.rooms ?? []).map((r) => r.room_type_name))
+    const names = new Set([
+      ...(board?.room_types ?? []),
+      ...(board?.rooms ?? []).map((r) => r.room_type_name),
+    ])
     return ['all', ...names]
-  }, [board?.rooms])
+  }, [board?.rooms, board?.room_types])
 
   const filtered = useMemo(() => {
     let list = board?.rooms ?? []
@@ -142,6 +145,8 @@ export function HotelRoomAllocationPage() {
               onClose={() => setSelected(null)}
               onUpdated={() => {
                 void queryClient.invalidateQueries({ queryKey: ['hotel-allocation', branch.id] })
+                void queryClient.invalidateQueries({ queryKey: ['hotel-folio'] })
+                void queryClient.invalidateQueries({ queryKey: ['hotel-stays', branch.id] })
               }}
             />
           </div>

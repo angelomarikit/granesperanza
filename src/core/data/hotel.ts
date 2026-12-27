@@ -68,6 +68,7 @@ export type HotelStayRow = {
   check_out: string
   status: string
   room_id: string
+  extra_beds?: number
 }
 
 export async function fetchHotelStays(branchId: string) {
@@ -76,7 +77,7 @@ export async function fetchHotelStays(branchId: string) {
 
   const { data, error } = await supabase
     .from('hotel_stays')
-    .select('id, guest_name, check_in, check_out, status, room_id')
+    .select('id, guest_name, check_in, check_out, status, room_id, extra_beds')
     .eq('branch_id', branchId)
     .order('check_in', { ascending: false })
 
@@ -134,5 +135,58 @@ export async function updateHousekeepingTask(
     })
     .eq('id', taskId)
 
+  return { error: error?.message ?? null }
+}
+export async function fetchHotelInventorySettings(branchId: string) {
+  const supabase = getSupabase()
+  if (!supabase) return { data: null, error: 'Supabase is not configured.' }
+
+  const [types, rooms] = await Promise.all([
+    supabase
+      .from('room_types')
+      .select('id, name, base_rate_minor, max_guests, is_active, extra_bed_allowed, extra_bed_minor')
+      .eq('branch_id', branchId)
+      .order('name'),
+    supabase
+      .from('hotel_rooms')
+      .select('id, room_number, room_type_id, is_active')
+      .eq('branch_id', branchId)
+      .order('room_number'),
+  ])
+
+  if (types.error || rooms.error) {
+    return { data: null, error: types.error?.message ?? rooms.error?.message ?? 'Unable to load inventory.' }
+  }
+  return { data: { types: types.data ?? [], rooms: rooms.data ?? [] }, error: null }
+}
+
+export type HotelInventoryType = NonNullable<
+  Awaited<ReturnType<typeof fetchHotelInventorySettings>>['data']
+>['types'][number]
+
+export async function updateHotelRoomTypeRates(
+  roomTypeId: string,
+  input: { baseRateMinor: number; extraBedAllowed: boolean; extraBedMinor: number },
+) {
+  const supabase = getSupabase()
+  if (!supabase) return { error: 'Supabase is not configured.' }
+  const { error } = await supabase.rpc('hotel_update_room_type_settings', {
+    p_room_type_id: roomTypeId,
+    p_payload: {
+      base_rate_minor: input.baseRateMinor,
+      extra_bed_allowed: input.extraBedAllowed,
+      extra_bed_minor: input.extraBedMinor,
+    },
+  })
+  return { error: error?.message ?? null }
+}
+
+export async function assignHotelRoomType(roomId: string, roomTypeId: string) {
+  const supabase = getSupabase()
+  if (!supabase) return { error: 'Supabase is not configured.' }
+  const { error } = await supabase.rpc('hotel_update_room_settings', {
+    p_room_id: roomId,
+    p_room_type_id: roomTypeId,
+  })
   return { error: error?.message ?? null }
 }

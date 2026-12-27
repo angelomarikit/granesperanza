@@ -20,6 +20,7 @@ import { PageHeader } from '@/core/ui/PageHeader'
 import { EmptyState, ErrorState, LoadingState } from '@/core/ui/PageStates'
 import { Select } from '@/core/ui/Select'
 import { useToast } from '@/core/ui/Toast'
+import { HotelInventorySettings } from '@/domains/hotel/components/HotelInventorySettings'
 import { currentMonthBounds, formatManilaDate } from '@/lib/dates'
 
 function overlapsVisible(dateKey: string, from: string, to: string) {
@@ -78,6 +79,8 @@ export function HotelStaysPage() {
     onSuccess: () => {
       push('Room type added', 'success')
       void queryClient.invalidateQueries({ queryKey: ['room-types', branch?.id] })
+      void queryClient.invalidateQueries({ queryKey: ['hotel-inventory-settings', branch?.id] })
+      void queryClient.invalidateQueries({ queryKey: ['hotel-allocation', branch?.id] })
     },
     onError: (e: Error) => push(e.message, 'danger'),
   })
@@ -95,6 +98,8 @@ export function HotelStaysPage() {
     onSuccess: () => {
       push('Room added', 'success')
       void queryClient.invalidateQueries({ queryKey: ['hotel-rooms', branch?.id] })
+      void queryClient.invalidateQueries({ queryKey: ['hotel-inventory-settings', branch?.id] })
+      void queryClient.invalidateQueries({ queryKey: ['hotel-allocation', branch?.id] })
     },
     onError: (e: Error) => push(e.message, 'danger'),
   })
@@ -189,6 +194,8 @@ export function HotelStaysPage() {
         </section>
       </div>
 
+      <HotelInventorySettings key={branch.id} branchId={branch.id} />
+
       <section className="max-w-xl space-y-3 rounded-xl border bg-white p-6">
         <h2 className="text-sm font-semibold uppercase text-slate-600">Book stay</h2>
         <Select
@@ -220,6 +227,7 @@ export function HotelStaysPage() {
               <th className="px-4 py-3">Guest</th>
               <th className="px-4 py-3">Check-in</th>
               <th className="px-4 py-3">Check-out</th>
+              <th className="px-4 py-3">Extra beds</th>
               <th className="px-4 py-3">Status</th>
             </tr>
           </DataTableHead>
@@ -229,6 +237,7 @@ export function HotelStaysPage() {
                 <td className="px-4 py-3">{s.guest_name}</td>
                 <td className="px-4 py-3">{formatManilaDate(s.check_in)}</td>
                 <td className="px-4 py-3">{formatManilaDate(s.check_out)}</td>
+                <td className="px-4 py-3">{s.extra_beds ?? 0}</td>
                 <td className="px-4 py-3">{s.status}</td>
               </tr>
             ))}

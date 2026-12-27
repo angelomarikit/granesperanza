@@ -29,7 +29,7 @@ export function HotelGuestFolioPage() {
   if (query.data?.error) return <ErrorState message={query.data.error} />
 
   const payload = query.data?.data as {
-    stay: { guest_name: string; booking_ref: string; check_in: string; check_out: string }
+    stay: { guest_name: string; booking_ref: string; check_in: string; check_out: string; extra_beds?: number }
     room_number: string
     balance_minor: number
     lines: FolioLine[]
@@ -50,6 +50,9 @@ export function HotelGuestFolioPage() {
       />
       <p className="text-lg font-semibold">
         Balance {formatMinorUnits(payload.balance_minor)}
+      </p>
+      <p className="text-sm text-[var(--color-text-muted)]">
+        Extra beds: {payload.stay.extra_beds ?? 0}
       </p>
       <ul className="divide-y rounded-[10px] border border-[var(--color-border)] bg-white">
         {(payload.lines ?? []).map((line) => (
