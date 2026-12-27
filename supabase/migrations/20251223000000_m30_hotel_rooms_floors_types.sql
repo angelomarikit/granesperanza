@@ -196,7 +196,7 @@ begin
     raise exception 'extra beds must be between 0 and 1';
   end if;
 
-  select * into v_room from public.hotel_rooms where id = p_room_id for share;
+  select * into v_room from public.hotel_rooms where id = p_room_id for update;
   if not found then raise exception 'room not found'; end if;
 
   select * into v_type from public.room_types where id = v_room.room_type_id for share;

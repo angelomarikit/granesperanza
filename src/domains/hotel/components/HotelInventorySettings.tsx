@@ -74,7 +74,7 @@ export function HotelInventorySettings({ branchId }: { branchId: string }) {
       {types.length === 0 ? (
         <EmptyState title="No room types" description="Add a room type to configure rates and extra beds." />
       ) : (
-        <DataTable>
+        <DataTable className="max-md:[&_table]:block max-md:[&_thead]:hidden max-md:[&_tbody]:block">
           <DataTableHead>
             <tr>
               <th className="px-4 py-3">Type</th>
@@ -180,15 +180,15 @@ function RoomTypeRow({
   })
 
   return (
-    <tr>
-      <td className="px-4 py-3 align-top">
+    <tr className="max-md:grid max-md:grid-cols-2 max-md:gap-1 max-md:p-2">
+      <td className="px-4 py-3 align-top max-md:col-span-2 max-md:py-2">
         <p className="font-medium">{type.name}{type.is_active ? '' : ' (inactive)'}</p>
         <p className="text-xs text-[var(--color-text-muted)]">{type.max_guests} guests</p>
       </td>
-      <td className="min-w-28 px-4 py-3 align-top">
+      <td className="min-w-28 px-4 py-3 align-top max-md:col-span-2 max-md:py-2">
         {rooms.length > 0 ? rooms.join(', ') : 'No rooms assigned'}
       </td>
-      <td className="min-w-36 px-4 py-3 align-top">
+      <td className="min-w-36 px-4 py-3 align-top max-md:min-w-0 max-md:py-2">
         <Input
           label={`${type.name} rate (PHP)`}
           id={`rate-${type.id}`}
@@ -199,7 +199,7 @@ function RoomTypeRow({
           onChange={(e) => setRate(e.target.value)}
         />
       </td>
-      <td className="min-w-44 px-4 py-3 align-top">
+      <td className="min-w-44 px-4 py-3 align-top max-md:min-w-0 max-md:py-2">
         <div className="space-y-2">
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -221,7 +221,7 @@ function RoomTypeRow({
           />
         </div>
       </td>
-      <td className="px-4 py-3 align-top">
+      <td className="px-4 py-3 align-top max-md:col-span-2 max-md:py-2">
         <Button
           type="button"
           variant="secondary"
