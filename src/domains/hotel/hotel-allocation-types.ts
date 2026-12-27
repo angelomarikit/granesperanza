@@ -13,6 +13,9 @@ export type AllocationRoom = {
   room_type_name: string
   max_guests: number
   base_rate_minor: number
+  extra_bed_allowed?: boolean
+  extra_bed_minor?: number
+  extra_beds?: number
   physical_status: string
   housekeeping_status: string
   is_active: boolean
@@ -45,6 +48,14 @@ export type AllocationBoard = {
   on_date: string
   stats: AllocationStats
   rooms: AllocationRoom[]
+  room_types?: string[]
+}
+
+/** Each room allows one extra bed, which accommodates one additional guest. */
+export const MAX_EXTRA_BEDS = 1
+
+export function extraBedLimit(room: Pick<AllocationRoom, 'extra_bed_allowed'>) {
+  return room.extra_bed_allowed ? MAX_EXTRA_BEDS : 0
 }
 
 export type ChargeableStay = {

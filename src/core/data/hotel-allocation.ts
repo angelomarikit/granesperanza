@@ -36,6 +36,7 @@ export async function createHotelReservation(input: {
   expectedArrival?: string
   expectedDeparture?: string
   checkInNow?: boolean
+  extraBeds?: number
 }) {
   const supabase = getSupabase()
   if (!supabase) return { stayId: null, error: 'Supabase is not configured.' }
@@ -56,15 +57,47 @@ export async function createHotelReservation(input: {
     p_expected_arrival: input.expectedArrival ?? null,
     p_expected_departure: input.expectedDeparture ?? null,
     p_check_in_now: input.checkInNow ?? false,
+    p_extra_beds: input.extraBeds ?? 0,
   })
 
   return { stayId: data as string | null, error: error?.message ?? null }
 }
 
-export async function checkInHotelStay(stayId: string) {
+export async function checkInHotelStay(
+  stayId: string,
+  options?: { extraBeds: number; adults: number; children: number },
+) {
   const supabase = getSupabase()
   if (!supabase) return { error: 'Supabase is not configured.' }
-  const { error } = await supabase.rpc('hotel_check_in_stay', { p_stay_id: stayId })
+  const { error } = await supabase.rpc('hotel_check_in_stay', {
+    p_stay_id: stayId,
+    ...(options
+      ? {
+          p_extra_beds: options.extraBeds,
+          p_adults: options.adults,
+          p_children: options.children,
+        }
+      : {}),
+  })
+  return { error: error?.message ?? null }
+}
+
+export async function addHotelExtraBeds(input: {
+  stayId: string
+  extraBeds: number
+  expectedExtraBeds: number
+  adults: number
+  children: number
+}) {
+  const supabase = getSupabase()
+  if (!supabase) return { error: 'Supabase is not configured.' }
+  const { error } = await supabase.rpc('hotel_add_extra_beds', {
+    p_stay_id: input.stayId,
+    p_extra_beds: input.extraBeds,
+    p_expected_extra_beds: input.expectedExtraBeds,
+    p_adults: input.adults,
+    p_children: input.children,
+  })
   return { error: error?.message ?? null }
 }
 
