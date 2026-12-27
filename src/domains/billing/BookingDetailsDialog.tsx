@@ -4,7 +4,7 @@ import {
   appointmentStatusLabel,
   type AppointmentStaffStatus,
 } from '@/core/calendar/appointment-status'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import {
@@ -517,7 +517,7 @@ function PaymentForm(props: FormProps & { finalize: boolean }) {
   const [confirmed, setConfirmed] = useState(false)
   const [cart, setCart] = useState<PosCartLine[]>([])
   const [selectedItem, setSelectedItem] = useState('')
-  const initialized = useRef(false)
+  const [initialized, setInitialized] = useState(false)
   const requestKey = useRequestKey()
   const action = useAction(props)
 
@@ -527,9 +527,8 @@ function PaymentForm(props: FormProps & { finalize: boolean }) {
     enabled: finalize,
   })
 
-  useEffect(() => {
-    if (!finalize || initialized.current || !catalog.data?.data) return
-    initialized.current = true
+  if (finalize && !initialized && catalog.data?.data) {
+    setInitialized(true)
     const items = catalog.data.data
     if (snapshot.type === 'appointment') {
       const item = items.find((i) => i.id === snapshot.catalog_item_id)
@@ -539,7 +538,7 @@ function PaymentForm(props: FormProps & { finalize: boolean }) {
         setCart([{ ...line, unitPriceMinor: price, manualPriceInput: minorToInput(price) }])
       }
     }
-  }, [catalog.data, finalize, snapshot])
+  }
 
   const summary = posCartSummary(cart)
   const previous = snapshot.financials.net_paid_minor
