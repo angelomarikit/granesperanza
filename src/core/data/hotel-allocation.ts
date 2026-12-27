@@ -2,6 +2,7 @@ import type {
   AllocationBoard,
   ChargeableStay,
 } from '@/domains/hotel/hotel-allocation-types'
+import type { CartLine } from '@/core/data/sales'
 import { getSupabase } from '@/core/supabase/client'
 
 export async function fetchAllocationBoard(branchId: string, onDate: string) {
@@ -106,7 +107,7 @@ export async function fetchChargeableStays(hotelBranchId: string) {
 export async function chargeSaleToRoom(input: {
   stayId: string
   sourceBranchId: string
-  lines: { catalog_item_id: string; quantity: number }[]
+  lines: CartLine[]
   idempotencyKey: string
 }) {
   const supabase = getSupabase()

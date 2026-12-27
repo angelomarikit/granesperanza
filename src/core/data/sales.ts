@@ -3,6 +3,7 @@ import { getSupabase } from '@/core/supabase/client'
 export type CartLine = {
   catalog_item_id: string
   quantity: number
+  unit_price_minor_override?: number
   line_discount_minor?: number
 }
 
@@ -33,6 +34,7 @@ export async function checkoutSale(input: {
 export type SaleRow = {
   id: string
   total_minor: number
+  discount_minor: number
   posted_at: string
   status: string
   payments: { method: string }[] | null
@@ -58,7 +60,7 @@ export async function fetchRecentSales(branchId: string) {
 
   const { data, error } = await supabase
     .from('sales')
-    .select('id, total_minor, posted_at, status, payments(method)')
+    .select('id, total_minor, discount_minor, posted_at, status, payments(method)')
     .eq('branch_id', branchId)
     .order('posted_at', { ascending: false })
     .limit(20)

@@ -16,6 +16,8 @@ import { EmptyState, ErrorState, LoadingState } from '@/core/ui/PageStates'
 import { Select } from '@/core/ui/Select'
 import { useToast } from '@/core/ui/Toast'
 import { ChargeableRoomPicker } from '@/domains/pos/ChargeableRoomPicker'
+import { PosCartLineEditor } from '@/domains/pos/PosCartLineEditor'
+import { addPosCartItem, posCartSummary, posCheckoutLines, type PosCartLine } from '@/domains/pos/pos-cart'
 import { PosClientsPanel } from '@/domains/pos/PosClientsPanel'
 import { PosInventoryPanel } from '@/domains/pos/PosInventoryPanel'
 import { PosOperationsHeader } from '@/domains/pos/PosOperationsHeader'
@@ -24,17 +26,21 @@ import { posProfileForDivision } from '@/domains/pos/pos-division-config'
 import { formatMinorUnits } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
-type CartLine = CatalogItemRow & { quantity: number }
-
 type PaymentMethod = 'cash' | 'card' | 'transfer' | 'other' | 'room_charge'
 
 export function PosPage() {
+  const { branch } = useActiveBranch()
+  // A cart and its custom prices belong to the branch where they were entered.
+  return <BranchPosPage key={branch?.id ?? 'none'} />
+}
+
+function BranchPosPage() {
   const { branch, loading: branchLoading } = useActiveBranch()
   const { branches } = useWorkspace()
   const [searchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const { push } = useToast()
-  const [cart, setCart] = useState<CartLine[]>([])
+  const [cart, setCart] = useState<PosCartLine[]>([])
   const [customerId, setCustomerId] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash')
   const [chargeStayId, setChargeStayId] = useState('')
@@ -97,19 +103,14 @@ export function PosPage() {
     enabled: salonPosEnabled,
   })
 
-  const totalMinor = useMemo(
-    () => cart.reduce((sum, line) => sum + line.unit_price_minor * line.quantity, 0),
-    [cart],
-  )
+  const summary = useMemo(() => posCartSummary(cart), [cart])
+  const totalMinor = summary.valid ? summary.total : null
 
   const checkoutMutation = useMutation({
     mutationFn: async () => {
       if (!branch) throw new Error('No workspace')
       if (cart.length === 0) throw new Error('Cart is empty')
-      const lines = cart.map((line) => ({
-        catalog_item_id: line.id,
-        quantity: line.quantity,
-      }))
+      const lines = posCheckoutLines(cart)
       const idempotencyKey = crypto.randomUUID()
 
       if (paymentMethod === 'room_charge') {
@@ -144,6 +145,9 @@ export function PosPage() {
       void queryClient.invalidateQueries({ queryKey: ['inventory', branch?.id] })
       void queryClient.invalidateQueries({ queryKey: ['chargeable-stays', hotelBranchId] })
       void queryClient.invalidateQueries({ queryKey: ['hotel-allocation', hotelBranchId] })
+      if (paymentMethod === 'room_charge' && chargeStayId) {
+        void queryClient.invalidateQueries({ queryKey: ['hotel-folio', chargeStayId] })
+      }
     },
     onError: (err: Error) => push(err.message, 'danger'),
   })
@@ -154,15 +158,8 @@ export function PosPage() {
   )
 
   function addToCart(item: CatalogItemRow) {
-    setCart((prev) => {
-      const existing = prev.find((l) => l.id === item.id)
-      if (existing) {
-        return prev.map((l) =>
-          l.id === item.id ? { ...l, quantity: l.quantity + 1 } : l,
-        )
-      }
-      return [...prev, { ...item, quantity: 1 }]
-    })
+    if (checkoutMutation.isPending) return
+    setCart((prev) => addPosCartItem(prev, item))
   }
 
   if (branchLoading) return <LoadingState />
@@ -261,30 +258,11 @@ export function PosPage() {
           {cart.length === 0 ? (
             <p className="text-sm text-[var(--hotel-text-muted,var(--color-text-muted))]">No lines yet.</p>
           ) : (
-            <ul className="space-y-2">
-              {cart.map((line) => (
-                <li
-                  key={line.id}
-                  className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <span className="min-w-0 font-medium">
-                    {line.name} × <span className="tabular-nums">{line.quantity}</span>
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="tabular-nums">
-                      {formatMinorUnits(line.unit_price_minor * line.quantity)}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={() => setCart((prev) => prev.filter((l) => l.id !== line.id))}
-                    >
-                      Remove
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <PosCartLineEditor
+              cart={cart}
+              onChange={setCart}
+              disabled={checkoutMutation.isPending}
+            />
           )}
 
           <PaymentMethodPicker
@@ -341,7 +319,7 @@ export function PosPage() {
                 '!bg-[var(--hotel-primary)] !text-white shadow-[var(--hotel-shadow)] hover:!bg-[var(--hotel-primary-mid)]',
               profile.theme === 'salon-ops' && '!bg-[var(--ops-primary)] hover:opacity-95',
             )}
-            disabled={checkoutMutation.isPending || cart.length === 0}
+            disabled={checkoutMutation.isPending || cart.length === 0 || !summary.valid}
             onClick={() => checkoutMutation.mutate()}
           >
             {checkoutMutation.isPending ? 'Posting…' : profile.checkoutLabel}
@@ -394,6 +372,8 @@ export function PosPage() {
         <h2 className="text-base font-semibold text-[var(--hotel-text,var(--ops-text))]">Recent sales</h2>
         {salesQuery.isLoading ? (
           <LoadingState />
+        ) : salesQuery.data?.error ? (
+          <ErrorState message={salesQuery.data.error} />
         ) : sales.length === 0 ? (
           <EmptyState title="No sales yet" description="Completed sales appear here." />
         ) : (
@@ -401,6 +381,7 @@ export function PosPage() {
             <DataTableHead>
               <tr>
                 <th className="px-4 py-3">Posted</th>
+                <th className="px-4 py-3 text-right">Discount</th>
                 <th className="px-4 py-3 text-right">Total</th>
               </tr>
             </DataTableHead>
@@ -411,6 +392,9 @@ export function PosPage() {
                     {new Date(sale.posted_at).toLocaleString('en-PH', {
                       timeZone: 'Asia/Manila',
                     })}
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {formatMinorUnits(sale.discount_minor)}
                   </td>
                   <td className="px-4 py-3 text-right font-medium tabular-nums">
                     {formatMinorUnits(sale.total_minor)}
