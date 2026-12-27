@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
-import { createCustomer, fetchCustomers } from '@/core/data/customers'
+import { createCustomer, fetchCustomers, filterCustomers } from '@/core/data/customers'
 import { useActiveBranch } from '@/core/hooks/useActiveBranch'
 import { Button } from '@/core/ui/Button'
 import { DataTable, DataTableBody, DataTableHead } from '@/core/ui/DataTable'
@@ -17,12 +17,21 @@ export function CustomersPage() {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [search, setSearch] = useState('')
 
   const query = useQuery({
     queryKey: ['customers', branch?.id],
     queryFn: () => fetchCustomers(branch!.id),
     enabled: Boolean(branch?.id),
   })
+
+  const rows = query.data?.data
+  const filteredRows = useMemo(() => filterCustomers(rows ?? [], search), [rows, search])
+
+  function clearSearch() {
+    setSearch('')
+    document.getElementById('customerSearch')?.focus()
+  }
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -52,8 +61,6 @@ export function CustomersPage() {
       <EmptyState title="No workspace" description="Select a branch first." />
     )
   }
-
-  const rows = query.data?.data ?? []
 
   return (
     <div className="space-y-8">
@@ -98,27 +105,60 @@ export function CustomersPage() {
         <LoadingState />
       ) : query.data?.error ? (
         <ErrorState message={query.data.error} />
-      ) : rows.length === 0 ? (
+      ) : !rows?.length ? (
         <EmptyState title="No customers yet" description="Add a customer to attach to POS sales." />
       ) : (
-        <DataTable>
-          <DataTableHead>
-            <tr>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Phone</th>
-            </tr>
-          </DataTableHead>
-          <DataTableBody>
-            {rows.map((c) => (
-              <tr key={c.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3 font-medium">{c.full_name}</td>
-                <td className="px-4 py-3">{c.email ?? '—'}</td>
-                <td className="px-4 py-3">{c.phone ?? '—'}</td>
-              </tr>
-            ))}
-          </DataTableBody>
-        </DataTable>
+        <section className="space-y-4" aria-label="Customer list">
+          <div className="flex max-w-lg flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="min-w-0 flex-1">
+              <Input
+                label="Search customers"
+                name="customerSearch"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Name, email, or phone"
+                autoComplete="off"
+              />
+            </div>
+            {search.length > 0 ? (
+              <Button type="button" variant="secondary" onClick={clearSearch}>
+                Clear search
+              </Button>
+            ) : null}
+          </div>
+
+          <p className="text-sm text-[var(--color-text-muted)]" role="status" aria-live="polite">
+            {search.trim()
+              ? `Showing ${filteredRows.length} of ${rows.length} customers`
+              : `${rows.length} ${rows.length === 1 ? 'customer' : 'customers'}`}
+          </p>
+
+          {filteredRows.length === 0 ? (
+            <EmptyState
+              title="No customers match your search"
+              description="Try a different name, email, or phone number, or clear the search."
+            />
+          ) : (
+            <DataTable>
+              <DataTableHead>
+                <tr>
+                  <th className="px-4 py-3">Name</th>
+                  <th className="px-4 py-3">Email</th>
+                  <th className="px-4 py-3">Phone</th>
+                </tr>
+              </DataTableHead>
+              <DataTableBody>
+                {filteredRows.map((c) => (
+                  <tr key={c.id} className="hover:bg-slate-50">
+                    <td className="px-4 py-3 font-medium">{c.full_name}</td>
+                    <td className="px-4 py-3">{c.email ?? '—'}</td>
+                    <td className="px-4 py-3">{c.phone ?? '—'}</td>
+                  </tr>
+                ))}
+              </DataTableBody>
+            </DataTable>
+          )}
+        </section>
       )}
     </div>
   )
