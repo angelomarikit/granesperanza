@@ -122,13 +122,6 @@ export function HotelStaysPage() {
     onError: (e: Error) => push(e.message, 'danger'),
   })
 
-  if (branchLoading) return <LoadingState />
-  if (!branch || branch.division !== 'hotel') {
-    return (
-      <EmptyState title="Hotel workspace required" description="Switch to Hotel Main." />
-    )
-  }
-
   const types = typesQuery.data?.data ?? []
   const rooms = roomsQuery.data?.data ?? []
   const stays = staysQuery.data?.data ?? []
@@ -150,6 +143,13 @@ export function HotelStaysPage() {
     }
     return out
   }, [stays, range.from, range.to])
+
+  if (branchLoading) return <LoadingState />
+  if (!branch || branch.division !== 'hotel') {
+    return (
+      <EmptyState title="Hotel workspace required" description="Switch to Hotel Main." />
+    )
+  }
 
   return (
     <div className="space-y-8">
