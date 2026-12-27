@@ -931,6 +931,9 @@ export type Database = {
       }
       hotel_rooms: {
         Row: {
+          display_name: string | null
+          housekeeping_status: string
+          is_active: boolean
           branch_id: string
           business_id: string
           created_at: string
@@ -942,6 +945,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          display_name?: string | null
+          housekeeping_status?: string
+          is_active?: boolean
           branch_id: string
           business_id: string
           created_at?: string
@@ -952,6 +958,9 @@ export type Database = {
           status?: string
         }
         Update: {
+          display_name?: string | null
+          housekeeping_status?: string
+          is_active?: boolean
           branch_id?: string
           business_id?: string
           created_at?: string
@@ -980,6 +989,7 @@ export type Database = {
       }
       hotel_stays: {
         Row: {
+          booking_ref: string | null
           quoted_room_minor: number | null
           customer_note: string | null
           extra_beds: number
@@ -998,6 +1008,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          booking_ref?: string | null
           quoted_room_minor?: number | null
           customer_note?: string | null
           extra_beds?: number
@@ -1015,6 +1026,7 @@ export type Database = {
           status?: string
         }
         Update: {
+          booking_ref?: string | null
           quoted_room_minor?: number | null
           customer_note?: string | null
           extra_beds?: number
@@ -2234,6 +2246,10 @@ export type Database = {
       hotel_room_allocation_board: {
         Args: { p_branch_id: string; p_on_date?: string }
         Returns: Json
+      }
+      hotel_set_room_status: {
+        Args: { p_branch_id?: string; p_room_id: string; p_status: string }
+        Returns: undefined
       }
       hotel_update_room_settings: {
         Args: {

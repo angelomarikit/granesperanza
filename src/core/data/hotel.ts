@@ -37,7 +37,7 @@ export async function fetchHotelRooms(branchId: string) {
 
   const { data, error } = await supabase
     .from('hotel_rooms')
-    .select('id, room_number, status, room_type_id')
+    .select('id, room_number, status, housekeeping_status, is_active, room_type_id')
     .eq('branch_id', branchId)
     .order('room_number')
 

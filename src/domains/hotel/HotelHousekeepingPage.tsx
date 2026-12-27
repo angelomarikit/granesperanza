@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { fetchAllocationBoard, markHotelRoomReady } from '@/core/data/hotel-allocation'
+import { fetchAllocationBoard, markHotelRoomReady, setHotelRoomStatus } from '@/core/data/hotel-allocation'
 import { useActiveBranch } from '@/core/hooks/useActiveBranch'
 import { Button } from '@/core/ui/Button'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { EmptyState, ErrorState, LoadingState } from '@/core/ui/PageStates'
+import { isRoomOutOfService, type AllocationRoom } from '@/domains/hotel/hotel-allocation-types'
 import { RoomTile } from '@/domains/hotel/components/RoomTile'
 import { manilaDateKey } from '@/core/calendar/utils'
 import { useToast } from '@/core/ui/Toast'
@@ -22,15 +23,29 @@ export function HotelHousekeepingPage() {
   })
 
   const readyMutation = useMutation({
-    mutationFn: async (roomId: string) => {
-      const { error } = await markHotelRoomReady(roomId)
+    mutationFn: async (room: AllocationRoom) => {
+      if (!branch) throw new Error('No workspace')
+      const blocked = isRoomOutOfService(room)
+      const { error } = blocked
+        ? await setHotelRoomStatus(room.room_id, branch.id, 'available')
+        : await markHotelRoomReady(room.room_id)
       if (error) throw new Error(error)
+      return { room, blocked }
     },
-    onSuccess: () => {
-      push('Room marked clean and available', 'success')
-      void queryClient.invalidateQueries({ queryKey: ['hotel-allocation', branch?.id] })
+    onSuccess: ({ room, blocked }) => {
+      push(
+        blocked
+          ? `Room ${room.room_number} returned to service`
+          : 'Room marked clean and available',
+        'success',
+      )
     },
     onError: (e: Error) => push(e.message, 'danger'),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['hotel-allocation', branch?.id] })
+      void queryClient.invalidateQueries({ queryKey: ['hotel-rooms', branch?.id] })
+      void queryClient.invalidateQueries({ queryKey: ['public-hotel-avail'] })
+    },
   })
 
   if (branchLoading) return <LoadingState />
@@ -39,14 +54,14 @@ export function HotelHousekeepingPage() {
   }
 
   const rooms = (boardQuery.data?.data?.rooms ?? []).filter(
-    (r) => r.display_status === 'cleaning' || r.housekeeping_status !== 'ready',
+    (r) => isRoomOutOfService(r) || r.display_status === 'cleaning' || r.housekeeping_status !== 'ready',
   )
 
   return (
     <div className="space-y-8">
       <PageHeader
         title="Housekeeping"
-        description="Rooms in cleaning or maintenance — mark ready to return them to allocation as available."
+        description="Return rooms from maintenance to service, and mark cleaned rooms ready for allocation."
       />
       {boardQuery.isLoading ? <LoadingState /> : null}
       {boardQuery.data?.error ? <ErrorState message={boardQuery.data.error} /> : null}
@@ -65,9 +80,9 @@ export function HotelHousekeepingPage() {
                 variant="secondary"
                 className="w-full text-xs"
                 disabled={readyMutation.isPending}
-                onClick={() => readyMutation.mutate(room.room_id)}
+                onClick={() => readyMutation.mutate(room)}
               >
-                Mark clean &amp; ready
+                {isRoomOutOfService(room) ? 'Return to service' : 'Mark clean & ready'}
               </Button>
             </div>
           ))}

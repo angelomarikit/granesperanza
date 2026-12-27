@@ -1,6 +1,6 @@
 import { ChevronRight, DoorOpen } from 'lucide-react'
 
-import { ROOM_TILE_BAND, type AllocationRoom } from '@/domains/hotel/hotel-allocation-types'
+import { roomTileBand, type AllocationRoom } from '@/domains/hotel/hotel-allocation-types'
 import { cn } from '@/lib/utils'
 
 function GuestCapacityDots({ filled, max }: { filled: number; max: number }) {
@@ -37,7 +37,7 @@ export function RoomTile({
   selected?: boolean
   onClick: () => void
 }) {
-  const band = ROOM_TILE_BAND[room.display_status]
+  const band = roomTileBand(room)
   const guests =
     room.adults != null && room.children != null ? room.adults + room.children : 0
   const showGuestCount =
@@ -138,7 +138,9 @@ function MiddleSection({ room, guests }: { room: AllocationRoom; guests: number 
 
   return (
     <p className="mt-auto text-[11px] leading-snug text-[var(--hotel-text-muted)]">
-      Out of service — maintenance
+      {room.physical_status === 'out_of_service'
+        ? 'Unavailable for booking'
+        : 'Out of service — maintenance'}
     </p>
   )
 }

@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { Button } from '@/core/ui/Button'
@@ -9,6 +9,7 @@ import { bookHotelStay, fetchHotelAvailability } from '@/public/data/publicBooki
 import { formatMinorUnits } from '@/lib/money'
 
 export function HotelBookingForm({ onSuccess }: { onSuccess?: () => void }) {
+  const queryClient = useQueryClient()
   const [done, setDone] = useState(false)
   const [checkIn, setCheckIn] = useState('')
   const [checkOut, setCheckOut] = useState('')
@@ -45,6 +46,12 @@ export function HotelBookingForm({ onSuccess }: { onSuccess?: () => void }) {
     onSuccess: () => {
       if (onSuccess) onSuccess()
       else setDone(true)
+    },
+    onError: (error: Error) => {
+      if (error.message.includes('no availability')) {
+        setRoomTypeId('')
+        void queryClient.invalidateQueries({ queryKey: ['public-hotel-avail'] })
+      }
     },
   })
 

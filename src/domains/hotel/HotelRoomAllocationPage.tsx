@@ -147,6 +147,8 @@ export function HotelRoomAllocationPage() {
                 void queryClient.invalidateQueries({ queryKey: ['hotel-allocation', branch.id] })
                 void queryClient.invalidateQueries({ queryKey: ['hotel-folio'] })
                 void queryClient.invalidateQueries({ queryKey: ['hotel-stays', branch.id] })
+                void queryClient.invalidateQueries({ queryKey: ['hotel-rooms', branch.id] })
+                void queryClient.invalidateQueries({ queryKey: ['public-hotel-avail'] })
               }}
             />
           </div>

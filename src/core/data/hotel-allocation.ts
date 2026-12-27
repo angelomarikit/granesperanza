@@ -170,3 +170,70 @@ export async function markHotelRoomReady(roomId: string) {
   const { error } = await supabase.rpc('hotel_mark_room_ready', { p_room_id: roomId })
   return { error: error?.message ?? null }
 }
+export type HotelRoomStatusChange = 'available' | 'maintenance' | 'out_of_service'
+
+export async function setHotelRoomStatus(
+  roomId: string,
+  branchId: string,
+  status: HotelRoomStatusChange,
+) {
+  const supabase = getSupabase()
+  if (!supabase) return { error: 'Supabase is not configured.' }
+  const { error } = await supabase.rpc('hotel_set_room_status', {
+    p_room_id: roomId,
+    p_status: status,
+    p_branch_id: branchId,
+  })
+  return { error: error?.message ?? null }
+}
+
+export async function fetchCanManageHotelRoomStatus(branchId: string, userId: string) {
+  const supabase = getSupabase()
+  if (!supabase) throw new Error('Supabase is not configured.')
+
+  const branch = await supabase.from('branches').select('organization_id').eq('id', branchId).maybeSingle()
+  if (branch.error) throw new Error(branch.error.message)
+  if (!branch.data) return false
+
+  const memberships = await supabase
+    .from('memberships')
+    .select('branch_id, role_id')
+    .eq('user_id', userId)
+    .eq('organization_id', branch.data.organization_id)
+    .eq('status', 'active')
+  if (memberships.error) throw new Error(memberships.error.message)
+  const rows = memberships.data ?? []
+  if (rows.length === 0) return false
+
+  const roleIds = [...new Set(rows.map((m) => m.role_id))]
+  const [owners, capabilities] = await Promise.all([
+    supabase.from('roles').select('id').in('id', roleIds).eq('code', 'owner'),
+    supabase
+      .from('role_capabilities')
+      .select('role_id')
+      .in('role_id', roleIds)
+      .eq('capability_code', 'module.calendar.manage'),
+  ])
+  if (owners.error) throw new Error(owners.error.message)
+  if (capabilities.error) throw new Error(capabilities.error.message)
+  if ((owners.data ?? []).length > 0) return true
+
+  const allowed = new Set((capabilities.data ?? []).map((c) => c.role_id))
+  return rows.some((m) => m.branch_id === branchId && allowed.has(m.role_id))
+}
+
+export async function fetchHotelRoomReservations(roomId: string, branchId: string, fromDate: string) {
+  const supabase = getSupabase()
+  if (!supabase) throw new Error('Supabase is not configured.')
+  const { data, error } = await supabase
+    .from('hotel_stays')
+    .select('id, booking_ref, check_in, check_out')
+    .eq('branch_id', branchId)
+    .eq('room_id', roomId)
+    .eq('status', 'confirmed')
+    .gt('check_out', fromDate)
+    .order('check_in')
+    .limit(6)
+  if (error) throw new Error(error.message)
+  return data ?? []
+}

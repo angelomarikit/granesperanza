@@ -133,6 +133,13 @@ export function HotelStaysPage() {
   const types = typesQuery.data?.data ?? []
   const rooms = roomsQuery.data?.data ?? []
   const stays = staysQuery.data?.data ?? []
+  const selectedBookRoom = rooms.find((r) => r.id === bookRoomId)
+  const selectedBookRoomBlocked = Boolean(
+    selectedBookRoom &&
+      (selectedBookRoom.status === 'maintenance' ||
+        selectedBookRoom.status === 'out_of_service' ||
+        selectedBookRoom.housekeeping_status === 'maintenance'),
+  )
 
   const calendarEvents = useMemo((): CalendarEvent[] => {
     const out: CalendarEvent[] = []
@@ -211,13 +218,40 @@ export function HotelStaysPage() {
           onChange={(e) => setBookRoomId(e.target.value)}
           options={[
             { value: '', label: 'Select room…' },
-            ...rooms.map((r) => ({ value: r.id, label: r.room_number })),
+            ...rooms.map((r) => {
+              const blocked =
+                r.status === 'maintenance' ||
+                r.status === 'out_of_service' ||
+                r.housekeeping_status === 'maintenance'
+              const suffix = r.status === 'out_of_service'
+                ? 'Out of service'
+                : blocked
+                  ? 'Maintenance'
+                  : !r.is_active
+                    ? 'Inactive'
+                    : null
+              return {
+                value: r.id,
+                label: suffix ? `${r.room_number} · ${suffix}` : r.room_number,
+                disabled: blocked,
+              }
+            }),
           ]}
         />
         <Input label="Guest name" name="guestName" value={guestName} onChange={(e) => setGuestName(e.target.value)} />
         <Input label="Check-in" name="checkIn" type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
         <Input label="Check-out" name="checkOut" type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
-        <Button type="button" disabled={bookMutation.isPending} onClick={() => bookMutation.mutate()}>
+        {roomsQuery.data?.error ? <ErrorState message={roomsQuery.data.error} /> : null}
+        {selectedBookRoomBlocked ? (
+          <p role="alert" className="text-sm text-red-700">
+            The selected room is unavailable. Select another room or return this room to service.
+          </p>
+        ) : null}
+        <Button
+          type="button"
+          disabled={bookMutation.isPending || selectedBookRoomBlocked}
+          onClick={() => bookMutation.mutate()}
+        >
           Confirm booking
         </Button>
       </section>
