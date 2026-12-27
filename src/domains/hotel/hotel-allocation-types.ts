@@ -58,6 +58,23 @@ export function extraBedLimit(room: Pick<AllocationRoom, 'extra_bed_allowed'>) {
   return room.extra_bed_allowed ? MAX_EXTRA_BEDS : 0
 }
 
+export function isRoomOutOfService(
+  room: Pick<AllocationRoom, 'physical_status' | 'housekeeping_status'>,
+) {
+  return (
+    room.physical_status === 'maintenance' ||
+    room.physical_status === 'out_of_service' ||
+    room.housekeeping_status === 'maintenance'
+  )
+}
+
+export function roomTileBand(
+  room: Pick<AllocationRoom, 'display_status' | 'physical_status'>,
+): RoomTileBandStyle {
+  const band = ROOM_TILE_BAND[room.display_status]
+  return room.physical_status === 'out_of_service' ? { ...band, label: 'Out of service' } : band
+}
+
 export type ChargeableStay = {
   stay_id: string
   room_number: string

@@ -36,3 +36,6 @@ Anonymous visitors complete three journeys on the public site. All writes go thr
 
 - Data layer: `src/public/data/publicBooking.ts`
 - Pages: `src/public/pages/SalonBookingPage.tsx`, `ReceptionBookingPage.tsx`, `HotelBookingPage.tsx`
+## Hotel room status
+
+Since M31, public hotel availability and booking exclude inactive rooms and rooms under maintenance or out of service. See [hotel room maintenance](hotel-room-maintenance.md).

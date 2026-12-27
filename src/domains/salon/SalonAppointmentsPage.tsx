@@ -124,6 +124,13 @@ export function SalonAppointmentsPage() {
     onError: (e: Error) => push(e.message, 'danger'),
   })
 
+  const rows = apptQuery.data?.data ?? []
+
+  const calendarEvents = useMemo(
+    () => appointmentsToCalendarEvents(rows, serviceMap, staffMap),
+    [rows, serviceMap, staffMap],
+  )
+
   if (branchLoading) return <LoadingState />
   if (!branch || branch.division !== 'salon_clinic') {
     return (
@@ -133,13 +140,6 @@ export function SalonAppointmentsPage() {
       />
     )
   }
-
-  const rows = apptQuery.data?.data ?? []
-
-  const calendarEvents = useMemo(
-    () => appointmentsToCalendarEvents(rows, serviceMap, staffMap),
-    [rows, serviceMap, staffMap],
-  )
 
   return (
     <div className="space-y-8">

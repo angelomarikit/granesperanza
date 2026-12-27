@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { Minus, Plus, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import {
@@ -13,9 +13,10 @@ import {
 } from '@/core/data/hotel-allocation'
 import {
   extraBedLimit,
-  ROOM_TILE_BAND,
+  roomTileBand,
   type AllocationRoom,
 } from '@/domains/hotel/hotel-allocation-types'
+import { RoomStatusControls } from '@/domains/hotel/components/RoomStatusControls'
 import { formatMinorUnits, parseMajorToMinor } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
@@ -162,7 +163,9 @@ function PanelBody({
   const [checkoutAmount, setCheckoutAmount] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  const [previousRoom, setPreviousRoom] = useState<AllocationRoom | null>(null)
+  if (previousRoom !== room) {
+    setPreviousRoom(room)
     setGuestName(room.guest_name ?? '')
     setAdults(room.adults ?? 2)
     setChildren(room.children ?? 0)
@@ -174,7 +177,7 @@ function PanelBody({
     setCheckOut(room.check_out ?? '')
     if (room.balance_minor) setCheckoutAmount(String(room.balance_minor / 100))
     setError(null)
-  }, [room])
+  }
 
   const totalGuests = adults + children
   const bedLimit = extraBedLimit(room)
@@ -183,7 +186,7 @@ function PanelBody({
   const capacity = room.max_guests + extraBeds
   const overCapacity = totalGuests > capacity || extraBeds > bedLimit
   const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0
-  const band = ROOM_TILE_BAND[room.display_status]
+  const band = roomTileBand(room)
 
   const estimatedMinor = useMemo(() => {
     if (nights <= 0) return 0
@@ -522,7 +525,16 @@ function PanelBody({
         </>
       )}
 
-      <section className="space-y-2 border-t border-[var(--hotel-border)] pt-4">
+      <section
+        hidden={
+          isMaintenance &&
+          !(room.stay_id && room.stay_status === 'confirmed')
+        }
+        className={cn(
+          'space-y-2 border-t border-[var(--hotel-border)] pt-4',
+          isMaintenance && !(room.stay_id && room.stay_status === 'confirmed') && 'hidden',
+        )}
+      >
         <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--hotel-text-muted)]">Actions</p>
 
         {isAvailable ? (
@@ -626,17 +638,25 @@ function PanelBody({
           </>
         ) : null}
 
-        {isMaintenance ? (
-          <>
-            <SecondaryBtn disabled title="Open maintenance tickets — coming soon">
-              View maintenance details
-            </SecondaryBtn>
-            <PrimaryBtn disabled={readyMutation.isPending} onClick={() => readyMutation.mutate()}>
-              Return to service
-            </PrimaryBtn>
-          </>
+        {isMaintenance && room.stay_id && room.stay_status === 'confirmed' ? (
+          <SecondaryBtn disabled={cancelMutation.isPending} onClick={() => cancelMutation.mutate()}>
+            Cancel reservation
+          </SecondaryBtn>
         ) : null}
       </section>
+
+      <RoomStatusControls
+        key={`${branchId}:${room.room_id}`}
+        room={room}
+        branchId={branchId}
+        disabled={
+          reserveMutation.isPending ||
+          checkInMutation.isPending ||
+          checkoutMutation.isPending ||
+          cancelMutation.isPending ||
+          readyMutation.isPending
+        }
+      />
     </div>
   )
 }

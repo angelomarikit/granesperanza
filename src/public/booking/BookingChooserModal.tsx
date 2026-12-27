@@ -96,20 +96,28 @@ export function BookingChooserModal() {
     if (!open && el.open) el.close()
   }, [open])
 
-  useEffect(() => {
+  const [previousChooser, setPreviousChooser] = useState<{
+    open: typeof open
+    preselectedJourney: typeof preselectedJourney
+  } | null>(null)
+
+  if (
+    !previousChooser ||
+    previousChooser.open !== open ||
+    previousChooser.preselectedJourney !== preselectedJourney
+  ) {
+    setPreviousChooser({ open, preselectedJourney })
     if (!open) {
       setStep('pick')
       setJourney(null)
-      return
-    }
-    if (preselectedJourney) {
+    } else if (preselectedJourney) {
       const match = bookingJourneys.find((j) => j.id === preselectedJourney)
       if (match) {
         setJourney(match)
         setStep('form')
       }
     }
-  }, [open, preselectedJourney])
+  }
 
   function pick(next: BookingJourney) {
     setJourney(next)
