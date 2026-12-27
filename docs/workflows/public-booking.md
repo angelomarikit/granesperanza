@@ -32,6 +32,14 @@ Anonymous visitors complete three journeys on the public site. All writes go thr
 4. Staff `memberships` are used on the internal calendar; public salon booking does not require therapist selection.
 5. Verify anon calls from the public app (no staff session).
 
+## Hotel room types
+
+After the guest selects valid dates, both `/book/hotel` and the booking dialog list the room types returned by `public_hotel_availability`. Queen, Deluxe and Queen Deluxe show 2 pax; Suite Deluxe shows 4 pax. Each of these four types describes one extra bed for one additional guest. Extra beds are informational on the public form and are charged at hotel check-in. Other room types retain their name, rate and availability.
+
+Room types with no availability remain visible and cannot be selected. Queen Deluxe starts without dedicated rooms and becomes selectable when an assigned room is available for the chosen dates. The form checks availability again before submitting, and `public_book_hotel_stay` enforces availability in the database.
+
+The public availability response does not include occupancy or extra-bed settings. The public descriptions therefore use the default M30 occupancy and extra-bed policy. If those settings change, update the descriptions in `src/public/data/hotelRoomTypes.ts`.
+
 ## Frontend
 
 - Data layer: `src/public/data/publicBooking.ts`
