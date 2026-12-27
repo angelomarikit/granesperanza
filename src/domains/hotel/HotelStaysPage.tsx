@@ -159,6 +159,13 @@ export function HotelStaysPage() {
     )
   }
 
+  if (branchLoading) return <LoadingState />
+  if (!branch || branch.division !== 'hotel') {
+    return (
+      <EmptyState title="Hotel workspace required" description="Switch to Hotel Main." />
+    )
+  }
+
   return (
     <div className="space-y-8">
       <PageHeader
