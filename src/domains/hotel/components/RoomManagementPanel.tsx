@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { Minus, Plus, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import {
@@ -163,7 +163,9 @@ function PanelBody({
   const [checkoutAmount, setCheckoutAmount] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  const [previousRoom, setPreviousRoom] = useState<AllocationRoom | null>(null)
+  if (previousRoom !== room) {
+    setPreviousRoom(room)
     setGuestName(room.guest_name ?? '')
     setAdults(room.adults ?? 2)
     setChildren(room.children ?? 0)
@@ -175,7 +177,7 @@ function PanelBody({
     setCheckOut(room.check_out ?? '')
     if (room.balance_minor) setCheckoutAmount(String(room.balance_minor / 100))
     setError(null)
-  }, [room])
+  }
 
   const totalGuests = adults + children
   const bedLimit = extraBedLimit(room)

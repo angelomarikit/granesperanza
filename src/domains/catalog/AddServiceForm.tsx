@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { createBranchService } from '@/core/data/catalog'
 import { useActiveBranch } from '@/core/hooks/useActiveBranch'
@@ -73,12 +73,15 @@ export function AddServiceForm({ onCreated, compact }: Props) {
   const [duration, setDuration] = useState(copy.defaultDuration)
   const [bookableOnline, setBookableOnline] = useState(copy.defaultBookableOnline)
 
-  useEffect(() => {
-    if (!branch) return
-    const next = DIVISION_FORM[branch.division]
-    setDuration(next.defaultDuration)
-    setBookableOnline(next.defaultBookableOnline)
-  }, [branch?.division, branch])
+  const [previousBranch, setPreviousBranch] = useState(branch)
+  if (previousBranch !== branch) {
+    setPreviousBranch(branch)
+    if (branch) {
+      const next = DIVISION_FORM[branch.division]
+      setDuration(next.defaultDuration)
+      setBookableOnline(next.defaultBookableOnline)
+    }
+  }
 
   const mutation = useMutation({
     mutationFn: async () => {

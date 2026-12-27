@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { AddServiceForm } from '@/domains/catalog/AddServiceForm'
@@ -92,13 +92,15 @@ export function HotelPosCheckout() {
     enabled: Boolean(branch?.id),
   })
 
-  useEffect(() => {
+  const [previousSearchParams, setPreviousSearchParams] = useState<typeof searchParams | null>(null)
+  if (previousSearchParams !== searchParams) {
+    setPreviousSearchParams(searchParams)
     const pre = searchParams.get('chargeStay')
     if (pre) {
       setSaleMode('in_house')
       setChargeStayId(pre)
     }
-  }, [searchParams])
+  }
 
   const catalogItems = catalogQuery.data?.data ?? []
 
@@ -110,11 +112,9 @@ export function HotelPosCheckout() {
     return chips
   }, [catalogItems])
 
-  useEffect(() => {
-    if (!catalogFilters.some((f) => f.id === catalogFilter)) {
-      setCatalogFilter('all')
-    }
-  }, [catalogFilter, catalogFilters])
+  if (!catalogFilters.some((f) => f.id === catalogFilter)) {
+    setCatalogFilter('all')
+  }
 
   const chargeable = chargeableQuery.data?.data ?? []
   const filteredStays = useMemo(() => {

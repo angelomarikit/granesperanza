@@ -32,11 +32,14 @@ export function HotelRoomAllocationPage() {
 
   const board = boardQuery.data?.data
 
-  useEffect(() => {
-    if (!selected || !board?.rooms) return
-    const fresh = board.rooms.find((r) => r.room_id === selected.room_id)
-    if (fresh) setSelected(fresh)
-  }, [board?.rooms, selected?.room_id])
+  const [previousBoardRooms, setPreviousBoardRooms] = useState(board?.rooms)
+  if (previousBoardRooms !== board?.rooms) {
+    setPreviousBoardRooms(board?.rooms)
+    if (selected && board?.rooms) {
+      const fresh = board.rooms.find((r) => r.room_id === selected.room_id)
+      if (fresh) setSelected(fresh)
+    }
+  }
 
   useEffect(() => {
     const supabase = getSupabase()
