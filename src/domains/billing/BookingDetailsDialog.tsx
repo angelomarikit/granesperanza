@@ -1,4 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  APPOINTMENT_STAFF_STATUSES,
+  appointmentStatusLabel,
+  type AppointmentStaffStatus,
+} from '@/core/calendar/appointment-status'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
@@ -46,17 +51,23 @@ import {
 } from '@/domains/billing/PaymentFields'
 
 export type BillingAction = 'details' | 'payment' | 'cancel'
+type AppointmentStatusChange = (
+  appointmentId: string,
+  status: AppointmentStaffStatus,
+) => void | Promise<void>
 
 export function BookingDetailsDialog({
   target,
   branchId,
   onClose,
   initialAction = 'details',
+  onAppointmentStatusChange,
 }: {
   target: BillingRef | null
   branchId: string
   onClose: () => void
   initialAction?: BillingAction
+  onAppointmentStatusChange?: AppointmentStatusChange
 }) {
   if (!target) return null
   return (
@@ -66,6 +77,7 @@ export function BookingDetailsDialog({
       branchId={branchId}
       onClose={onClose}
       initialAction={initialAction}
+      onAppointmentStatusChange={onAppointmentStatusChange}
     />
   )
 }
@@ -75,11 +87,13 @@ function DetailsLoader({
   branchId,
   onClose,
   initialAction,
+  onAppointmentStatusChange,
 }: {
   target: BillingRef
   branchId: string
   onClose: () => void
   initialAction: BillingAction
+  onAppointmentStatusChange?: AppointmentStatusChange
 }) {
   const [busy, setBusy] = useState(false)
   const query = useQuery({
@@ -128,6 +142,7 @@ function DetailsLoader({
         <Details
           record={record}
           initialAction={initialAction}
+          onAppointmentStatusChange={onAppointmentStatusChange}
           onBusyChange={setBusy}
           onClose={onClose}
         />
@@ -140,11 +155,13 @@ type Mode = 'details' | 'payment' | 'finalize' | 'cancel' | 'refund' | 'customer
 
 function Details({
   record: r,
+  onAppointmentStatusChange,
   initialAction,
   onBusyChange,
   onClose,
 }: {
   record: BillingRecord
+  onAppointmentStatusChange?: AppointmentStatusChange
   initialAction: BillingAction
   onBusyChange: (busy: boolean) => void
   onClose: () => void
@@ -274,6 +291,16 @@ function Details({
 
       {mode === 'details' ? (
         <>
+          {r.type === 'appointment' &&
+          onAppointmentStatusChange &&
+          r.status !== 'completed' &&
+          r.status !== 'cancelled' ? (
+            <AppointmentStatusControl
+              record={r}
+              onChange={onAppointmentStatusChange}
+              onCancel={() => start('cancel')}
+            />
+          ) : null}
           <div className="flex flex-wrap gap-2">
             {r.can_pay ? (
               <Button onClick={() => start('payment')}>
@@ -908,5 +935,52 @@ function LinkCustomerForm(props: FormProps) {
         disabled={!selected}
       />
     </form>
+  )
+}
+
+function AppointmentStatusControl({
+  record,
+  onChange,
+  onCancel,
+}: {
+  record: BillingRecord
+  onChange: AppointmentStatusChange
+  onCancel: () => void
+}) {
+  const id = useId()
+  const queryClient = useQueryClient()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <div className="space-y-2">
+      <Select
+        id={id}
+        label="Appointment status"
+        value={record.status}
+        disabled={pending}
+        options={APPOINTMENT_STAFF_STATUSES.map((status) => ({
+          value: status,
+          label: appointmentStatusLabel(status),
+        }))}
+        onChange={async (e) => {
+          const next = e.target.value as AppointmentStaffStatus
+          if (next === 'cancelled') {
+            onCancel()
+            return
+          }
+          setPending(true)
+          setError(null)
+          try {
+            await onChange(record.id, next)
+            await invalidateBilling(queryClient)
+          } catch (err) {
+            setError(err instanceof Error ? err.message : 'Could not update appointment status.')
+          } finally {
+            setPending(false)
+          }
+        }}
+      />
+      {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+    </div>
   )
 }

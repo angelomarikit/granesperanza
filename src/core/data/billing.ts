@@ -261,13 +261,6 @@ export function invalidateBilling(queryClient: QueryClient) {
   )
 }
 
-export function bookingTypeForDivision(division: string | undefined): BookingType | null {
-  if (division === 'salon_clinic') return 'appointment'
-  if (division === 'reception_events') return 'event'
-  if (division === 'hotel') return 'hotel'
-  return null
-}
-
 export function isBillingType(value: string | null): value is BillingType {
   return value === 'appointment' || value === 'event' || value === 'hotel' || value === 'sale'
 }

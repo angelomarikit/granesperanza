@@ -212,7 +212,12 @@ export function GoogleStyleCalendar({
         }
       />
       {branch ? (
-        <BookingDetailsDialog target={booking} branchId={branch.id} onClose={() => setBooking(null)} />
+        <BookingDetailsDialog
+          target={booking}
+          branchId={branch.id}
+          onClose={() => setBooking(null)}
+          onAppointmentStatusChange={onAppointmentStatusChange}
+        />
       ) : null}
       </div>
     </div>
