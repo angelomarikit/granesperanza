@@ -1,6 +1,6 @@
 import { ChevronRight, DoorOpen } from 'lucide-react'
 
-import { ROOM_TILE_BAND, type AllocationRoom } from '@/domains/hotel/hotel-allocation-types'
+import { roomTileBand, type AllocationRoom } from '@/domains/hotel/hotel-allocation-types'
 import { cn } from '@/lib/utils'
 
 function GuestCapacityDots({ filled, max }: { filled: number; max: number }) {
@@ -37,7 +37,7 @@ export function RoomTile({
   selected?: boolean
   onClick: () => void
 }) {
-  const band = ROOM_TILE_BAND[room.display_status]
+  const band = roomTileBand(room)
   const guests =
     room.adults != null && room.children != null ? room.adults + room.children : 0
   const showGuestCount =
@@ -81,7 +81,7 @@ export function RoomTile({
         <span className="flex shrink-0 items-center gap-1 hotel-tabular">
           {showGuestCount && guests > 0 ? (
             <span>
-              {guests}/{room.max_guests}
+              {guests}/{room.max_guests + (room.extra_beds ?? 0)}
             </span>
           ) : null}
           <ChevronRight className="h-3 w-3 opacity-60" aria-hidden />
@@ -98,7 +98,8 @@ function MiddleSection({ room, guests }: { room: AllocationRoom; guests: number 
     return (
       <div className="mt-auto space-y-1.5">
         <p className="text-[11px] text-[var(--hotel-text-muted)]">
-          Up to <span className="hotel-tabular font-medium text-[var(--hotel-text)]">{room.max_guests}</span> guests
+            Up to <span className="hotel-tabular font-medium text-[var(--hotel-text)]">{room.max_guests}</span> guests
+            {room.extra_bed_allowed ? ' + extra bed' : ''}
         </p>
         <GuestCapacityDots filled={0} max={Math.min(room.max_guests, 6)} />
       </div>
@@ -137,7 +138,9 @@ function MiddleSection({ room, guests }: { room: AllocationRoom; guests: number 
 
   return (
     <p className="mt-auto text-[11px] leading-snug text-[var(--hotel-text-muted)]">
-      Out of service — maintenance
+      {room.physical_status === 'out_of_service'
+        ? 'Unavailable for booking'
+        : 'Out of service — maintenance'}
     </p>
   )
 }

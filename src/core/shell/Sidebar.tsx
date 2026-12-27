@@ -94,7 +94,7 @@ export function Sidebar({
               key={item.path}
               to={item.path}
               end={item.path === '/internal' || item.path === '/internal/pos'}
-              title={!showLabels ? item.label : undefined}
+              title={!showLabels ? (item.hint ? `${item.label} — ${item.hint}` : item.label) : undefined}
               onClick={onNavigate}
               className={({ isActive }) =>
                 cn(
@@ -107,7 +107,16 @@ export function Sidebar({
               }
             >
               <Icon className="h-5 w-5 shrink-0" aria-hidden />
-              {showLabels ? <span>{item.label}</span> : null}
+              {showLabels ? (
+                item.hint ? (
+                  <span className="min-w-0">
+                    <span className="block">{item.label}</span>
+                    <span className="block text-xs font-normal">{item.hint}</span>
+                  </span>
+                ) : (
+                  <span>{item.label}</span>
+                )
+              ) : null}
             </NavLink>
           )
         })}

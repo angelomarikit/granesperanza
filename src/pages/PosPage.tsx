@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { AddServiceForm } from '@/domains/catalog/AddServiceForm'
@@ -7,15 +7,32 @@ import { fetchCatalogItems, type CatalogItemRow } from '@/core/data/catalog'
 import { chargeSaleToRoom, fetchChargeableStays } from '@/core/data/hotel-allocation'
 import { fetchCustomers } from '@/core/data/customers'
 import { fetchStockBalances } from '@/core/data/inventory'
-import { checkoutSale, fetchRecentSales } from '@/core/data/sales'
+import { fetchRecentSales } from '@/core/data/sales'
+import { checkoutWithPayment, invalidateBilling } from '@/core/data/billing'
+import { PhotoPicker } from '@/domains/billing/PosPhotos'
+import { PosBookingsPanel } from '@/domains/billing/PosBookingsPanel'
+import {
+  attachCheckoutPhotos,
+  CheckoutPhotoNotice,
+  RecentSales,
+  type FailedCheckoutPhotos,
+} from '@/domains/billing/RecentSales'
+import {
+  defaultCheckoutPayment,
+  PaymentFields,
+  resolvePayment,
+  useRequestKey,
+  type CheckoutPayment,
+} from '@/domains/billing/PaymentFields'
 import { useActiveBranch } from '@/core/hooks/useActiveBranch'
 import { useWorkspace } from '@/core/scope/WorkspaceProvider'
 import { Button } from '@/core/ui/Button'
-import { DataTable, DataTableBody, DataTableHead } from '@/core/ui/DataTable'
 import { EmptyState, ErrorState, LoadingState } from '@/core/ui/PageStates'
 import { Select } from '@/core/ui/Select'
 import { useToast } from '@/core/ui/Toast'
 import { ChargeableRoomPicker } from '@/domains/pos/ChargeableRoomPicker'
+import { PosCartLineEditor } from '@/domains/pos/PosCartLineEditor'
+import { addPosCartItem, posCartSummary, posCheckoutLines, type PosCartLine } from '@/domains/pos/pos-cart'
 import { PosClientsPanel } from '@/domains/pos/PosClientsPanel'
 import { PosInventoryPanel } from '@/domains/pos/PosInventoryPanel'
 import { PosOperationsHeader } from '@/domains/pos/PosOperationsHeader'
@@ -23,21 +40,30 @@ import { HotelPosCheckout } from '@/domains/pos/hotel/HotelPosCheckout'
 import { posProfileForDivision } from '@/domains/pos/pos-division-config'
 import { formatMinorUnits } from '@/lib/money'
 import { cn } from '@/lib/utils'
-
-type CartLine = CatalogItemRow & { quantity: number }
+import type { BusinessDivision } from '@/types/domain'
 
 type PaymentMethod = 'cash' | 'card' | 'transfer' | 'other' | 'room_charge'
 
 export function PosPage() {
+  const { branch } = useActiveBranch()
+  // A cart and its custom prices belong to the branch where they were entered.
+  return <BranchPosPage key={branch?.id ?? 'none'} />
+}
+
+function BranchPosPage() {
   const { branch, loading: branchLoading } = useActiveBranch()
   const { branches } = useWorkspace()
   const [searchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const { push } = useToast()
-  const [cart, setCart] = useState<CartLine[]>([])
+  const [cart, setCart] = useState<PosCartLine[]>([])
   const [customerId, setCustomerId] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash')
   const [chargeStayId, setChargeStayId] = useState('')
+  const [payment, setPayment] = useState<CheckoutPayment>(defaultCheckoutPayment)
+  const [photos, setPhotos] = useState<File[]>([])
+  const [photoFailure, setPhotoFailure] = useState<FailedCheckoutPhotos | null>(null)
+  const requestKey = useRequestKey()
 
   const profile = useMemo(
     () => posProfileForDivision(branch?.division ?? 'salon_clinic'),
@@ -52,18 +78,29 @@ export function PosPage() {
   const isHotelWorkspace = branch?.division === 'hotel'
   const canChargeToRoom = Boolean(hotelBranchId)
 
-  useEffect(() => {
-    const pre = searchParams.get('chargeStay')
+  const chargeStayParam = searchParams.get('chargeStay')
+  const [previousPaymentContext, setPreviousPaymentContext] = useState<{
+    division: BusinessDivision | undefined
+    canChargeToRoom: boolean
+    chargeStayParam: string | null
+  } | null>(null)
+
+  if (
+    !previousPaymentContext ||
+    previousPaymentContext.division !== branch?.division ||
+    previousPaymentContext.canChargeToRoom !== canChargeToRoom ||
+    previousPaymentContext.chargeStayParam !== chargeStayParam
+  ) {
+    setPreviousPaymentContext({ division: branch?.division, canChargeToRoom, chargeStayParam })
+    const pre = chargeStayParam
     if (pre) {
       setPaymentMethod('room_charge')
       setChargeStayId(pre)
-      return
-    }
-    if (branch?.division) {
+    } else if (branch?.division) {
       const p = posProfileForDivision(branch.division)
       setPaymentMethod(p.defaultPayment === 'room_charge' && canChargeToRoom ? 'room_charge' : p.defaultPayment === 'room_charge' ? 'cash' : p.defaultPayment)
     }
-  }, [branch?.division, canChargeToRoom, searchParams])
+  }
 
   const salonPosEnabled = Boolean(branch?.id) && branch?.division !== 'hotel'
 
@@ -97,23 +134,20 @@ export function PosPage() {
     enabled: salonPosEnabled,
   })
 
-  const totalMinor = useMemo(
-    () => cart.reduce((sum, line) => sum + line.unit_price_minor * line.quantity, 0),
-    [cart],
-  )
+  const summary = useMemo(() => posCartSummary(cart), [cart])
+  const totalMinor = summary.valid ? summary.total : null
 
   const checkoutMutation = useMutation({
     mutationFn: async () => {
       if (!branch) throw new Error('No workspace')
       if (cart.length === 0) throw new Error('Cart is empty')
-      const lines = cart.map((line) => ({
-        catalog_item_id: line.id,
-        quantity: line.quantity,
-      }))
-      const idempotencyKey = crypto.randomUUID()
+      if (photoFailure) throw new Error('Retry or dismiss the previous photo upload before posting another sale.')
+      const lines = posCheckoutLines(cart)
+      let saleId: string | null | undefined
 
       if (paymentMethod === 'room_charge') {
         if (!chargeStayId) throw new Error('Select a room to charge')
+        const idempotencyKey = requestKey.get({ branch: branch.id, lines, chargeStayId, paymentMethod })
         const result = await chargeSaleToRoom({
           stayId: chargeStayId,
           sourceBranchId: branch.id,
@@ -121,29 +155,50 @@ export function PosPage() {
           idempotencyKey,
         })
         if (result.error) throw new Error(result.error)
-        return result.saleId
+        saleId = result.saleId
+      } else {
+        const resolved = resolvePayment(payment, totalMinor)
+        if (resolved.error) throw new Error(resolved.error)
+        if (payment.kind !== 'full' && !customerId) {
+          throw new Error('Select a registered customer for an unpaid or partial sale.')
+        }
+        const input = {
+          branchId: branch.id,
+          customerId: customerId || null,
+          lines,
+          method: paymentMethod,
+          amountMinor: payment.kind === 'full' ? null : resolved.amount,
+          kind: resolved.kind,
+          reference: payment.reference,
+        }
+        const result = await checkoutWithPayment({
+          ...input,
+          idempotencyKey: requestKey.get(input),
+        })
+        saleId = result.sale_id
       }
-
-      const result = await checkoutSale({
-        branchId: branch.id,
-        customerId: customerId || null,
-        lines,
-        paymentMethod,
-        idempotencyKey,
-      })
-      if (result.error) throw new Error(result.error)
-      return result.saleId
+      requestKey.reset()
+      setCart([])
+      setPayment(defaultCheckoutPayment)
+      setPhotos([])
+      try {
+        setPhotoFailure(await attachCheckoutPhotos(saleId, photos))
+      } catch (e) {
+        push(e instanceof Error ? e.message : 'Sale saved, but photos could not be uploaded.', 'danger')
+      }
+      return saleId
     },
     onSuccess: () => {
       push(
         paymentMethod === 'room_charge' ? 'Charged to guest folio' : 'Sale posted',
         'success',
       )
-      setCart([])
-      void queryClient.invalidateQueries({ queryKey: ['sales', branch?.id] })
-      void queryClient.invalidateQueries({ queryKey: ['inventory', branch?.id] })
+      void invalidateBilling(queryClient)
       void queryClient.invalidateQueries({ queryKey: ['chargeable-stays', hotelBranchId] })
       void queryClient.invalidateQueries({ queryKey: ['hotel-allocation', hotelBranchId] })
+      if (paymentMethod === 'room_charge' && chargeStayId) {
+        void queryClient.invalidateQueries({ queryKey: ['hotel-folio', chargeStayId] })
+      }
     },
     onError: (err: Error) => push(err.message, 'danger'),
   })
@@ -154,15 +209,8 @@ export function PosPage() {
   )
 
   function addToCart(item: CatalogItemRow) {
-    setCart((prev) => {
-      const existing = prev.find((l) => l.id === item.id)
-      if (existing) {
-        return prev.map((l) =>
-          l.id === item.id ? { ...l, quantity: l.quantity + 1 } : l,
-        )
-      }
-      return [...prev, { ...item, quantity: 1 }]
-    })
+    if (checkoutMutation.isPending) return
+    setCart((prev) => addPosCartItem(prev, item))
   }
 
   if (branchLoading) return <LoadingState />
@@ -199,6 +247,7 @@ export function PosPage() {
         totalMinor={totalMinor}
         showAllocationLink={isHotelWorkspace}
       />
+      <CheckoutPhotoNotice failure={photoFailure} onChange={setPhotoFailure} />
 
       <div className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
         <section className={panelClass}>
@@ -261,30 +310,11 @@ export function PosPage() {
           {cart.length === 0 ? (
             <p className="text-sm text-[var(--hotel-text-muted,var(--color-text-muted))]">No lines yet.</p>
           ) : (
-            <ul className="space-y-2">
-              {cart.map((line) => (
-                <li
-                  key={line.id}
-                  className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <span className="min-w-0 font-medium">
-                    {line.name} × <span className="tabular-nums">{line.quantity}</span>
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="tabular-nums">
-                      {formatMinorUnits(line.unit_price_minor * line.quantity)}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={() => setCart((prev) => prev.filter((l) => l.id !== line.id))}
-                    >
-                      Remove
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <PosCartLineEditor
+              cart={cart}
+              onChange={setCart}
+              disabled={checkoutMutation.isPending}
+            />
           )}
 
           <PaymentMethodPicker
@@ -333,6 +363,28 @@ export function PosPage() {
             )
           ) : null}
 
+          {paymentMethod !== 'room_charge' ? (
+            <>
+              <PaymentFields
+                value={payment}
+                onChange={setPayment}
+                balance={totalMinor}
+                allowUnpaid
+                disabled={checkoutMutation.isPending}
+              />
+              <p className="text-sm text-[var(--color-text-muted)]">
+                {customerId
+                  ? `Customer: ${customers.find((c) => c.id === customerId)?.full_name ?? 'Selected customer'}`
+                  : 'Walk-in sale. Select a customer in the client database to record an unpaid or partial sale.'}
+              </p>
+            </>
+          ) : null}
+          <PhotoPicker
+            files={photos}
+            onChange={setPhotos}
+            disabled={checkoutMutation.isPending}
+          />
+
           <Button
             type="button"
             className={cn(
@@ -341,13 +393,15 @@ export function PosPage() {
                 '!bg-[var(--hotel-primary)] !text-white shadow-[var(--hotel-shadow)] hover:!bg-[var(--hotel-primary-mid)]',
               profile.theme === 'salon-ops' && '!bg-[var(--ops-primary)] hover:opacity-95',
             )}
-            disabled={checkoutMutation.isPending || cart.length === 0}
+            disabled={checkoutMutation.isPending || cart.length === 0 || !summary.valid}
             onClick={() => checkoutMutation.mutate()}
           >
             {checkoutMutation.isPending ? 'Posting…' : profile.checkoutLabel}
           </Button>
         </section>
       </div>
+
+      <PosBookingsPanel branchId={branch.id} />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <section className={panelClass}>
@@ -392,34 +446,12 @@ export function PosPage() {
 
       <section className={cn(panelClass, 'space-y-4')}>
         <h2 className="text-base font-semibold text-[var(--hotel-text,var(--ops-text))]">Recent sales</h2>
-        {salesQuery.isLoading ? (
-          <LoadingState />
-        ) : sales.length === 0 ? (
-          <EmptyState title="No sales yet" description="Completed sales appear here." />
-        ) : (
-          <DataTable>
-            <DataTableHead>
-              <tr>
-                <th className="px-4 py-3">Posted</th>
-                <th className="px-4 py-3 text-right">Total</th>
-              </tr>
-            </DataTableHead>
-            <DataTableBody>
-              {sales.map((sale) => (
-                <tr key={sale.id} className="hover:bg-black/[0.02]">
-                  <td className="px-4 py-3 text-sm tabular-nums">
-                    {new Date(sale.posted_at).toLocaleString('en-PH', {
-                      timeZone: 'Asia/Manila',
-                    })}
-                  </td>
-                  <td className="px-4 py-3 text-right font-medium tabular-nums">
-                    {formatMinorUnits(sale.total_minor)}
-                  </td>
-                </tr>
-              ))}
-            </DataTableBody>
-          </DataTable>
-        )}
+        <RecentSales
+          branchId={branch.id}
+          sales={sales}
+          loading={salesQuery.isLoading}
+          error={salesQuery.data?.error}
+        />
       </section>
     </div>
   )

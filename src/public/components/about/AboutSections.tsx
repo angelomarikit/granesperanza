@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom'
 
 import { Button } from '@/core/ui/Button'
 import { cn } from '@/lib/utils'
+import { useReducedMotion } from '@/public/hooks/useReducedMotion'
 import { BookJourneyButton } from '@/public/booking/BookJourneyButton'
 import { GalleryLightbox } from '@/public/components/about/GalleryLightbox'
 import { aboutContainer, aboutSection, revealClass } from '@/public/components/about/about-layout'
@@ -103,6 +104,7 @@ const experiences = [
       'Conveniently located near Enchanted Kingdom, our hotel provides a welcoming place to unwind after a day of adventure or simply enjoy a relaxing staycation.',
     offerings: [
       'Boutique Accommodations',
+      'Queen Deluxe Room',
       'Suite Deluxe Room',
       'Comfortable Staycation Experiences',
       'Relaxation and Lounge Areas',
@@ -382,15 +384,7 @@ export function AboutVideoSection() {
   const [shouldLoad, setShouldLoad] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(true)
-  const [reduceMotion, setReduceMotion] = useState(false)
-
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReduceMotion(mq.matches)
-    const onChange = () => setReduceMotion(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
+  const reduceMotion = useReducedMotion()
 
   useEffect(() => {
     const node = sectionRef.current
@@ -411,7 +405,6 @@ export function AboutVideoSection() {
     if (!video || !shouldLoad) return
     if (reduceMotion) {
       video.pause()
-      setPlaying(false)
       return
     }
     if (visible) {
@@ -419,7 +412,6 @@ export function AboutVideoSection() {
       void video.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
     } else {
       video.pause()
-      setPlaying(false)
     }
   }, [visible, shouldLoad, reduceMotion])
 

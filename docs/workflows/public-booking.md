@@ -8,7 +8,7 @@ Anonymous visitors complete three journeys on the public site. All writes go thr
 |-------|------|---------|
 | `/book/salon` | `public_list_services`, `public_book_salon_appointment` | `appointments` row (staff optional) + customer upsert |
 | `/book/reception` | `public_submit_reception_inquiry` | `event_inquiries` with status `inquiry` |
-| `/book/hotel` | `public_hotel_availability`, `public_book_hotel_stay` | `hotel_stays` + room pick (`FOR UPDATE SKIP LOCKED`) |
+| `/book/hotel` | `public_request_hotel_stay` | `hotel_booking_requests` with status `pending`; staff assign a room later |
 
 ## Safety
 
@@ -32,7 +32,23 @@ Anonymous visitors complete three journeys on the public site. All writes go thr
 4. Staff `memberships` are used on the internal calendar; public salon booking does not require therapist selection.
 5. Verify anon calls from the public app (no staff session).
 
+## Hotel room types
+
+Both `/book/hotel` and the booking dialog immediately show two room types:
+
+- **Queen Deluxe:** 2 persons; can add 1 extra bed.
+- **Suite Deluxe:** 4 persons; can add 1 extra bed.
+
+The form shows only the room type names and occupancy information, without prices or availability counts. Guests can submit a request for either type even when every room is booked. A request does not reserve a room. Retrying the same request with the same idempotency key returns the existing request.
+
+Authorized hotel staff see requests in Rooms & stays, Room allocation, Calendar, and POS. Staff with `module.calendar.manage` can assign an available room of the requested type, which creates a confirmed stay with the customer's note, or cancel the request with a reason. Staff with `module.pos.use` can also view requests for their branch.
+
+The previous `public_hotel_availability` and `public_book_hotel_stay` functions remain for previously loaded versions of the site. The current frontend does not call them.
+
 ## Frontend
 
 - Data layer: `src/public/data/publicBooking.ts`
 - Pages: `src/public/pages/SalonBookingPage.tsx`, `ReceptionBookingPage.tsx`, `HotelBookingPage.tsx`
+## Hotel room status
+
+Since M31, assigning a room to a hotel request excludes inactive rooms and rooms under maintenance or out of service. See [hotel room maintenance](hotel-room-maintenance.md).

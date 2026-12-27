@@ -51,13 +51,20 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     queryClient.invalidateQueries()
   }, [queryClient])
 
+  const fallbackBranchId =
+    branches.length > 0 && !branches.some((b) => b.id === activeBranchId)
+      ? branches[0]!.id
+      : null
+
+  if (fallbackBranchId) {
+    setActiveBranchIdState(fallbackBranchId)
+  }
+
   useEffect(() => {
-    if (branches.length === 0) return
-    const valid = branches.some((b) => b.id === activeBranchId)
-    if (!valid) {
-      const nextId = branches[0]!.id
-      setActiveBranchIdState(nextId)
-      localStorage.setItem(STORAGE_KEY, nextId)
+    if (activeBranchId && branches.some((b) => b.id === activeBranchId)) {
+      if (localStorage.getItem(STORAGE_KEY) !== activeBranchId) {
+        localStorage.setItem(STORAGE_KEY, activeBranchId)
+      }
     }
   }, [branches, activeBranchId])
 

@@ -1,9 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
 import { Minus, Plus, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import {
+  addHotelExtraBeds,
   cancelHotelStay,
   checkInHotelStay,
   checkOutHotelStay,
@@ -11,9 +12,11 @@ import {
   markHotelRoomReady,
 } from '@/core/data/hotel-allocation'
 import {
-  ROOM_TILE_BAND,
+  extraBedLimit,
+  roomTileBand,
   type AllocationRoom,
 } from '@/domains/hotel/hotel-allocation-types'
+import { RoomStatusControls } from '@/domains/hotel/components/RoomStatusControls'
 import { formatMinorUnits, parseMajorToMinor } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
@@ -152,32 +155,46 @@ function PanelBody({
   const [checkOut, setCheckOut] = useState('')
   const [adults, setAdults] = useState(2)
   const [children, setChildren] = useState(0)
+  const [extraBeds, setExtraBeds] = useState(0)
+  const [addedBeds, setAddedBeds] = useState(0)
+  const [addedAdults, setAddedAdults] = useState(1)
+  const [addedChildren, setAddedChildren] = useState(0)
   const [checkoutPayment, setCheckoutPayment] = useState('cash')
   const [checkoutAmount, setCheckoutAmount] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  const [previousRoom, setPreviousRoom] = useState<AllocationRoom | null>(null)
+  if (previousRoom !== room) {
+    setPreviousRoom(room)
     setGuestName(room.guest_name ?? '')
     setAdults(room.adults ?? 2)
     setChildren(room.children ?? 0)
+    setExtraBeds(room.extra_beds ?? 0)
+    setAddedBeds(0)
+    setAddedAdults(room.adults ?? 1)
+    setAddedChildren(room.children ?? 0)
     setCheckIn(room.check_in ?? '')
     setCheckOut(room.check_out ?? '')
     if (room.balance_minor) setCheckoutAmount(String(room.balance_minor / 100))
     setError(null)
-  }, [room])
+  }
 
   const totalGuests = adults + children
-  const overCapacity = totalGuests > room.max_guests
+  const bedLimit = extraBedLimit(room)
+  const extraBedRate = room.extra_bed_minor ?? 0
+  const extraBedMinor = extraBeds * extraBedRate
+  const capacity = room.max_guests + extraBeds
+  const overCapacity = totalGuests > capacity || extraBeds > bedLimit
   const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0
-  const band = ROOM_TILE_BAND[room.display_status]
+  const band = roomTileBand(room)
 
   const estimatedMinor = useMemo(() => {
     if (nights <= 0) return 0
     return room.base_rate_minor * nights
   }, [room.base_rate_minor, nights])
 
-  const maxChildren = Math.max(0, room.max_guests - adults)
-  const maxAdults = Math.max(1, room.max_guests - children)
+  const maxChildren = Math.max(0, capacity - adults)
+  const maxAdults = Math.max(1, capacity - children)
 
   const reserveMutation = useMutation({
     mutationFn: async (checkInNow: boolean) => {
@@ -194,6 +211,7 @@ function PanelBody({
         bookingSource,
         specialRequests: specialRequests || undefined,
         checkInNow,
+        extraBeds,
       })
       if (result.error) throw new Error(result.error)
     },
@@ -204,7 +222,27 @@ function PanelBody({
   const checkInMutation = useMutation({
     mutationFn: async () => {
       if (!room.stay_id) throw new Error('No stay')
-      const { error: err } = await checkInHotelStay(room.stay_id)
+      const { error: err } = await checkInHotelStay(room.stay_id, {
+        extraBeds,
+        adults,
+        children,
+      })
+      if (err) throw new Error(err)
+    },
+    onSuccess: () => onUpdated(),
+    onError: (e: Error) => setError(e.message),
+  })
+
+  const addBedsMutation = useMutation({
+    mutationFn: async () => {
+      if (!room.stay_id) throw new Error('No stay')
+      const { error: err } = await addHotelExtraBeds({
+        stayId: room.stay_id,
+        extraBeds: addedBeds,
+        expectedExtraBeds: room.extra_beds ?? 0,
+        adults: addedAdults,
+        children: addedChildren,
+      })
       if (err) throw new Error(err)
     },
     onSuccess: () => onUpdated(),
@@ -286,7 +324,9 @@ function PanelBody({
         </div>
         <div>
           <dt className="text-[11px] font-semibold uppercase text-[var(--hotel-text-muted)]">Capacity</dt>
-          <dd className="hotel-tabular font-medium">{room.max_guests} guests</dd>
+          <dd className="hotel-tabular font-medium">
+            {room.max_guests} guests{bedLimit > 0 ? ' + extra bed' : ''}
+          </dd>
         </div>
         <div>
           <dt className="text-[11px] font-semibold uppercase text-[var(--hotel-text-muted)]">Rate</dt>
@@ -344,7 +384,38 @@ function PanelBody({
               onChange={(n) => setChildren(n)}
             />
           </div>
-          <CapacityBar total={totalGuests} max={room.max_guests} over={overCapacity} />
+          <div className="space-y-2 rounded-[8px] border border-[var(--hotel-border)] bg-[var(--hotel-bg)] p-3">
+            {bedLimit > 0 || extraBeds > 0 ? (
+              <>
+                <HotelStepper
+                  label="Add extra bed"
+                  value={extraBeds}
+                  min={0}
+                  max={bedLimit}
+                  disabled={reserveMutation.isPending || checkInMutation.isPending}
+                  onChange={setExtraBeds}
+                />
+                <p className="text-xs text-[var(--hotel-text-muted)]">
+                  {formatMinorUnits(extraBedRate)} per extra bed for the whole stay.
+                  {' '}Maximum {bedLimit} per room.
+                </p>
+                {extraBeds > 0 ? (
+                  <p className="hotel-tabular text-xs font-medium text-[var(--hotel-text)]">
+                    Extra bed charge: {formatMinorUnits(extraBedMinor)}
+                    {isAvailable ? ' · charged at check-in' : ' · added to folio on arrival'}
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-xs text-[var(--hotel-text-muted)]">
+                Extra beds are not available for this room type.
+              </p>
+            )}
+          </div>
+          <CapacityBar total={totalGuests} max={capacity} over={totalGuests > capacity} />
+          {totalGuests > capacity ? (
+            <p className="text-xs text-red-700">Reduce the guest count or add an available extra bed.</p>
+          ) : null}
           <div className="grid grid-cols-2 gap-3">
             <Field label="Check-in" name="in" type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
             <Field label="Check-out" name="out" type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
@@ -353,6 +424,11 @@ function PanelBody({
             <p className="text-xs text-[var(--hotel-text-muted)]">
               <span className="hotel-tabular">{nights}</span> night(s) · est.{' '}
               <span className="hotel-tabular">{formatMinorUnits(estimatedMinor)}</span> room charges
+              {extraBeds > 0 ? (
+                <>
+                  {' '}· <span className="hotel-tabular">{formatMinorUnits(estimatedMinor + extraBedMinor)}</span> estimated total
+                </>
+              ) : null}
             </p>
           ) : null}
         </>
@@ -379,9 +455,67 @@ function PanelBody({
           {room.adults != null ? (
             <CapacityBar
               total={(room.adults ?? 0) + (room.children ?? 0)}
-              max={room.max_guests}
+              max={room.max_guests + (room.extra_beds ?? 0)}
               over={false}
             />
+          ) : null}
+          {room.stay_id ? (
+            <p className="text-sm text-[var(--hotel-text-muted)]">
+              Extra beds: <span className="hotel-tabular font-semibold text-[var(--hotel-text)]">{room.extra_beds ?? 0}</span>
+            </p>
+          ) : null}
+          {isOccupied && room.stay_id && (room.extra_beds ?? 0) < bedLimit ? (
+            <div className="space-y-3 rounded-[8px] border border-[var(--hotel-border)] bg-[var(--hotel-bg)] p-3">
+              <HotelStepper
+                label="Add extra bed"
+                value={addedBeds}
+                min={0}
+                max={bedLimit - (room.extra_beds ?? 0)}
+                disabled={addBedsMutation.isPending}
+                onChange={(n) => {
+                  setAddedBeds(n)
+                  if (n === 0) {
+                    setAddedAdults(room.adults ?? 1)
+                    setAddedChildren(room.children ?? 0)
+                  }
+                }}
+              />
+              <p className="text-xs text-[var(--hotel-text-muted)]">
+                {formatMinorUnits(extraBedRate)} per extra bed for the whole stay.
+              </p>
+              {addedBeds > 0 ? (
+                <>
+                  <div className="grid grid-cols-2 gap-4">
+                    <HotelStepper
+                      label="Adults"
+                      value={addedAdults}
+                      min={1}
+                      max={Math.max(1, room.max_guests + (room.extra_beds ?? 0) + addedBeds - addedChildren)}
+                      disabled={addBedsMutation.isPending}
+                      onChange={setAddedAdults}
+                    />
+                    <HotelStepper
+                      label="Children"
+                      value={addedChildren}
+                      min={0}
+                      max={Math.max(0, room.max_guests + (room.extra_beds ?? 0) + addedBeds - addedAdults)}
+                      disabled={addBedsMutation.isPending}
+                      onChange={setAddedChildren}
+                    />
+                  </div>
+                  <SecondaryBtn
+                    disabled={
+                      addBedsMutation.isPending ||
+                      checkoutMutation.isPending ||
+                      addedAdults + addedChildren > room.max_guests + (room.extra_beds ?? 0) + addedBeds
+                    }
+                    onClick={() => addBedsMutation.mutate()}
+                  >
+                    Add extra bed · {formatMinorUnits(addedBeds * extraBedRate)}
+                  </SecondaryBtn>
+                </>
+              ) : null}
+            </div>
           ) : null}
           {isOccupied && room.balance_minor > 0 ? (
             <p className="text-sm text-[var(--hotel-text-muted)]">
@@ -391,7 +525,16 @@ function PanelBody({
         </>
       )}
 
-      <section className="space-y-2 border-t border-[var(--hotel-border)] pt-4">
+      <section
+        hidden={
+          isMaintenance &&
+          !(room.stay_id && room.stay_status === 'confirmed')
+        }
+        className={cn(
+          'space-y-2 border-t border-[var(--hotel-border)] pt-4',
+          isMaintenance && !(room.stay_id && room.stay_status === 'confirmed') && 'hidden',
+        )}
+      >
         <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--hotel-text-muted)]">Actions</p>
 
         {isAvailable ? (
@@ -413,7 +556,19 @@ function PanelBody({
 
         {isReserved && room.stay_id ? (
           <>
-            <PrimaryBtn disabled={checkInMutation.isPending} onClick={() => checkInMutation.mutate()}>
+            <PrimaryBtn
+              disabled={
+                checkInMutation.isPending ||
+                (overCapacity &&
+                  !(
+                    extraBeds === 0 &&
+                    (room.extra_beds ?? 0) === 0 &&
+                    adults === room.adults &&
+                    children === room.children
+                  ))
+              }
+              onClick={() => checkInMutation.mutate()}
+            >
               Confirm arrival
             </PrimaryBtn>
             <SecondaryBtn disabled title="Reservation editing opens from the guest folio workflow">
@@ -465,7 +620,7 @@ function PanelBody({
                 value={checkoutAmount}
                 onChange={(e) => setCheckoutAmount(e.target.value)}
               />
-              <PrimaryBtn disabled={checkoutMutation.isPending} onClick={() => checkoutMutation.mutate()}>
+              <PrimaryBtn disabled={checkoutMutation.isPending || addBedsMutation.isPending} onClick={() => checkoutMutation.mutate()}>
                 Process checkout
               </PrimaryBtn>
             </div>
@@ -483,17 +638,25 @@ function PanelBody({
           </>
         ) : null}
 
-        {isMaintenance ? (
-          <>
-            <SecondaryBtn disabled title="Open maintenance tickets — coming soon">
-              View maintenance details
-            </SecondaryBtn>
-            <PrimaryBtn disabled={readyMutation.isPending} onClick={() => readyMutation.mutate()}>
-              Return to service
-            </PrimaryBtn>
-          </>
+        {isMaintenance && room.stay_id && room.stay_status === 'confirmed' ? (
+          <SecondaryBtn disabled={cancelMutation.isPending} onClick={() => cancelMutation.mutate()}>
+            Cancel reservation
+          </SecondaryBtn>
         ) : null}
       </section>
+
+      <RoomStatusControls
+        key={`${branchId}:${room.room_id}`}
+        room={room}
+        branchId={branchId}
+        disabled={
+          reserveMutation.isPending ||
+          checkInMutation.isPending ||
+          checkoutMutation.isPending ||
+          cancelMutation.isPending ||
+          readyMutation.isPending
+        }
+      />
     </div>
   )
 }

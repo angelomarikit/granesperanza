@@ -7,6 +7,7 @@ import { useActiveBranch } from '@/core/hooks/useActiveBranch'
 import { getSupabase } from '@/core/supabase/client'
 import { EmptyState, ErrorState, LoadingState } from '@/core/ui/PageStates'
 import { RoomBoardToolbar } from '@/domains/hotel/components/RoomBoardToolbar'
+import { HotelBookingRequests } from '@/domains/hotel/components/HotelBookingRequests'
 import { RoomManagementPanel } from '@/domains/hotel/components/RoomManagementPanel'
 import { RoomOperationsHeader } from '@/domains/hotel/components/RoomOperationsHeader'
 import { RoomTile } from '@/domains/hotel/components/RoomTile'
@@ -32,11 +33,14 @@ export function HotelRoomAllocationPage() {
 
   const board = boardQuery.data?.data
 
-  useEffect(() => {
-    if (!selected || !board?.rooms) return
-    const fresh = board.rooms.find((r) => r.room_id === selected.room_id)
-    if (fresh) setSelected(fresh)
-  }, [board?.rooms, selected?.room_id])
+  const [previousBoardRooms, setPreviousBoardRooms] = useState(board?.rooms)
+  if (previousBoardRooms !== board?.rooms) {
+    setPreviousBoardRooms(board?.rooms)
+    if (selected && board?.rooms) {
+      const fresh = board.rooms.find((r) => r.room_id === selected.room_id)
+      if (fresh) setSelected(fresh)
+    }
+  }
 
   useEffect(() => {
     const supabase = getSupabase()
@@ -66,9 +70,12 @@ export function HotelRoomAllocationPage() {
   }, [branch?.id, queryClient])
 
   const roomTypes = useMemo(() => {
-    const names = new Set((board?.rooms ?? []).map((r) => r.room_type_name))
+    const names = new Set([
+      ...(board?.room_types ?? []),
+      ...(board?.rooms ?? []).map((r) => r.room_type_name),
+    ])
     return ['all', ...names]
-  }, [board?.rooms])
+  }, [board?.rooms, board?.room_types])
 
   const filtered = useMemo(() => {
     let list = board?.rooms ?? []
@@ -95,6 +102,8 @@ export function HotelRoomAllocationPage() {
       data-hotel-ops
       className="-m-[var(--content-padding)] min-h-full space-y-4 p-4 md:space-y-5 md:p-5 lg:p-6"
     >
+      <HotelBookingRequests branchId={branch.id} />
+
       {boardQuery.isLoading && !board ? <LoadingState /> : null}
       {boardQuery.data?.error ? <ErrorState message={boardQuery.data.error} /> : null}
 
@@ -142,6 +151,10 @@ export function HotelRoomAllocationPage() {
               onClose={() => setSelected(null)}
               onUpdated={() => {
                 void queryClient.invalidateQueries({ queryKey: ['hotel-allocation', branch.id] })
+                void queryClient.invalidateQueries({ queryKey: ['hotel-folio'] })
+                void queryClient.invalidateQueries({ queryKey: ['hotel-stays', branch.id] })
+                void queryClient.invalidateQueries({ queryKey: ['hotel-rooms', branch.id] })
+                void queryClient.invalidateQueries({ queryKey: ['public-hotel-avail'] })
               }}
             />
           </div>

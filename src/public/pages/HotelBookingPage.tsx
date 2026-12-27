@@ -5,7 +5,7 @@ export function HotelBookingPage() {
   return (
     <PublicFormShell
       title="Hotel reservation"
-      description="Check availability by date, then book a room type. Individual room numbers are assigned automatically."
+      description="Choose a room type and your dates. Our customer service team will contact you to confirm your stay and assign a room."
     >
       <HotelBookingForm />
     </PublicFormShell>

@@ -13,6 +13,9 @@ export type AllocationRoom = {
   room_type_name: string
   max_guests: number
   base_rate_minor: number
+  extra_bed_allowed?: boolean
+  extra_bed_minor?: number
+  extra_beds?: number
   physical_status: string
   housekeeping_status: string
   is_active: boolean
@@ -45,6 +48,31 @@ export type AllocationBoard = {
   on_date: string
   stats: AllocationStats
   rooms: AllocationRoom[]
+  room_types?: string[]
+}
+
+/** Each room allows one extra bed, which accommodates one additional guest. */
+export const MAX_EXTRA_BEDS = 1
+
+export function extraBedLimit(room: Pick<AllocationRoom, 'extra_bed_allowed'>) {
+  return room.extra_bed_allowed ? MAX_EXTRA_BEDS : 0
+}
+
+export function isRoomOutOfService(
+  room: Pick<AllocationRoom, 'physical_status' | 'housekeeping_status'>,
+) {
+  return (
+    room.physical_status === 'maintenance' ||
+    room.physical_status === 'out_of_service' ||
+    room.housekeeping_status === 'maintenance'
+  )
+}
+
+export function roomTileBand(
+  room: Pick<AllocationRoom, 'display_status' | 'physical_status'>,
+): RoomTileBandStyle {
+  const band = ROOM_TILE_BAND[room.display_status]
+  return room.physical_status === 'out_of_service' ? { ...band, label: 'Out of service' } : band
 }
 
 export type ChargeableStay = {

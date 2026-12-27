@@ -9,6 +9,16 @@ export type CustomerRow = {
   created_at: string
 }
 
+export function filterCustomers(customers: CustomerRow[], search: string): CustomerRow[] {
+  const q = search.trim().toLowerCase()
+  if (!q) return customers
+  return customers.filter((customer) =>
+    [customer.full_name, customer.email, customer.phone].some((value) =>
+      (value ?? '').toLowerCase().includes(q),
+    ),
+  )
+}
+
 export async function fetchCustomers(branchId: string) {
   const supabase = getSupabase()
   if (!supabase) return { data: null, error: 'Supabase is not configured.' }

@@ -37,7 +37,7 @@ export function BoutiqueHotelPage() {
         breadcrumb="Boutique Hotel"
         cta={
           <>
-            <BookJourneyButton journey="hotel">Check availability</BookJourneyButton>
+            <BookJourneyButton journey="hotel">Request a stay</BookJourneyButton>
             <Link to="/contact">
               <Button type="button" variant="secondary">
                 Hotel inquiries
@@ -66,13 +66,12 @@ export function BoutiqueHotelPage() {
         body={
           <>
             <p>
-              Boutique accommodations include options such as our Suite Deluxe Room — comfortable
-              bedding, practical amenities, and a calm atmosphere whether you stay one night or
-              several.
+              Choose Queen Deluxe for 2 persons or Suite Deluxe for 4 persons. Each room type can
+              add 1 extra bed.
             </p>
             <p>
-              Check availability online by selecting your dates. Room types shown reflect what is
-              open at the time of booking; individual room numbers are assigned by our front desk.
+              Send a booking request for your preferred room type and dates. Our customer service
+              team will contact you to confirm your stay and assign a room.
             </p>
           </>
         }
@@ -110,6 +109,7 @@ export function BoutiqueHotelPage() {
         bg="white"
         items={[
           'Boutique accommodations',
+          'Queen Deluxe Room',
           'Suite Deluxe Room',
           'Comfortable staycation experiences',
           'Relaxation and lounge areas',
@@ -143,7 +143,7 @@ export function BoutiqueHotelPage() {
       <ExperienceBookBand
         eyebrow="RESERVE YOUR DATES"
         heading="Your room is a few clicks away"
-        description="Select check-in and check-out, choose an available room type, and submit your reservation request online."
+        description="Select check-in and check-out, choose a room type, and submit your reservation request online."
         journey="hotel"
         primaryLabel="Book your stay"
         secondaryHref="/about"

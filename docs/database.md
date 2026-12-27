@@ -51,6 +51,12 @@ If you see `docker: command not found`:
 | `20251213070000_m8_checkout_rpc.sql` | `checkout_sale`, `receive_stock`, `post_sale_refund` |
 | `20251213080000_m9_phase2_rls.sql` | RLS for commerce tables |
 | `20251213100000`–`20251213145000` | Phase 3: attendance, expenses, payroll, audit, RLS |
+| `20251227000000_m29_pos_line_pricing.sql` | POS manual unit prices and line discounts for checkout and folio charges |
+| `20251228000000_m30_hotel_rooms_floors_types.sql` | Hotel floor inventory and extra beds |
+| `20251228010000_m31_hotel_maintenance_booking.sql` | Hotel maintenance and booking restrictions |
+| `20251230000000_m32_booking_notes_payments.sql` | Customer booking notes, cancellation, and payment statuses |
+| `20251230010000_m33_pos_photo_attachments.sql` | Optional POS photo attachments |
+| `20251230020000_m34_hotel_two_room_types_requests.sql` | Queen Deluxe and Suite Deluxe inventory and public hotel booking requests |
 
 **Do not** run migrations against production without owner authorization; the linked project is your hosted dev/staging target.
 

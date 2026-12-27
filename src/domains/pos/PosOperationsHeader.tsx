@@ -12,7 +12,7 @@ export function PosOperationsHeader({
 }: {
   profile: PosDivisionProfile
   branchName: string
-  totalMinor: number
+  totalMinor: number | null
   showAllocationLink?: boolean
 }) {
   const isHotel = profile.theme === 'hotel-ops'
@@ -42,7 +42,7 @@ export function PosOperationsHeader({
             Cart total
           </span>
           <span className="text-3xl font-semibold tabular-nums tracking-tight text-[var(--hotel-primary-deep)]">
-            {formatMinorUnits(totalMinor)}
+            {totalMinor === null ? '—' : formatMinorUnits(totalMinor)}
           </span>
         </div>
       </header>
@@ -68,7 +68,7 @@ export function PosOperationsHeader({
           Cart total
         </span>
         <span className="text-3xl font-semibold tabular-nums tracking-tight">
-          {formatMinorUnits(totalMinor)}
+          {totalMinor === null ? '—' : formatMinorUnits(totalMinor)}
         </span>
       </div>
     </header>

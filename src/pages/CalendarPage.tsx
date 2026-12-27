@@ -3,9 +3,10 @@ import { useCallback, useMemo, useState } from 'react'
 
 import type { CalendarEvent } from '@/core/calendar/types'
 import { appointmentsToCalendarEvents } from '@/core/calendar/map-appointment-events'
-import { GoogleStyleCalendar } from '@/core/calendar/GoogleStyleCalendar'
+import { BillingCalendar } from '@/domains/billing/BillingCalendar'
 import { manilaDateKey } from '@/core/calendar/utils'
 import { fetchAttendance } from '@/core/data/attendance'
+import { HotelBookingRequests } from '@/domains/hotel/components/HotelBookingRequests'
 import { fetchCatalogItems } from '@/core/data/catalog'
 import { fetchExpenses } from '@/core/data/expenses'
 import { fetchAppointments, setAppointmentStatus } from '@/core/data/salon'
@@ -56,6 +57,8 @@ export function CalendarPage() {
     queryKey: ['appointments', branch?.id, range.from, range.to],
     queryFn: () => fetchAppointments(branch!.id, range.from, range.to),
     enabled: Boolean(branch?.id && branch?.division === 'salon_clinic'),
+    staleTime: 0,
+    refetchOnMount: 'always',
   })
 
   const statusMutation = useMutation({
@@ -72,6 +75,7 @@ export function CalendarPage() {
     onSuccess: () => {
       push('Appointment status updated', 'success')
       void queryClient.invalidateQueries({ queryKey: ['appointments', branch?.id] })
+      void queryClient.invalidateQueries({ queryKey: ['billing'] })
     },
     onError: (e: Error) => push(e.message, 'danger'),
   })
@@ -149,13 +153,18 @@ export function CalendarPage() {
         description={
           showSalon
             ? `Branch schedule for ${branch.name} — appointments, attendance, and expenses.`
-            : `Branch schedule for ${branch.name} — attendance and operating expenses.`
+            : branch.division === 'hotel'
+              ? `Branch schedule for ${branch.name} — hotel stays, attendance, and expenses.`
+              : `Branch schedule for ${branch.name} — events, attendance, and expenses.`
         }
       />
 
       {error ? <ErrorState message={error} /> : null}
 
-      <GoogleStyleCalendar
+      {branch.division === 'hotel' ? <HotelBookingRequests branchId={branch.id} /> : null}
+
+      <BillingCalendar
+        includeOtherDivisions
         events={events}
         loading={loading}
         onRangeChange={onRangeChange}
