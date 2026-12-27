@@ -6,6 +6,7 @@ import { appointmentsToCalendarEvents } from '@/core/calendar/map-appointment-ev
 import { BillingCalendar } from '@/domains/billing/BillingCalendar'
 import { manilaDateKey } from '@/core/calendar/utils'
 import { fetchAttendance } from '@/core/data/attendance'
+import { HotelBookingRequests } from '@/domains/hotel/components/HotelBookingRequests'
 import { fetchCatalogItems } from '@/core/data/catalog'
 import { fetchExpenses } from '@/core/data/expenses'
 import { fetchAppointments, setAppointmentStatus } from '@/core/data/salon'
@@ -159,6 +160,8 @@ export function CalendarPage() {
       />
 
       {error ? <ErrorState message={error} /> : null}
+
+      {branch.division === 'hotel' ? <HotelBookingRequests branchId={branch.id} /> : null}
 
       <BillingCalendar
         includeOtherDivisions

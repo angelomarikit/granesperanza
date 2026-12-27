@@ -131,6 +131,79 @@ export type Database = {
         }
         Relationships: []
       }
+      hotel_booking_requests: {
+        Row: {
+          id: string
+          organization_id: string
+          business_id: string
+          branch_id: string
+          room_type_id: string
+          room_type_name: string
+          check_in: string
+          check_out: string
+          guests: number
+          extra_beds: number
+          guest_name: string
+          email: string
+          phone: string | null
+          customer_note: string | null
+          status: string
+          hotel_stay_id: string | null
+          idempotency_key: string
+          created_at: string
+          handled_at: string | null
+          handled_by: string | null
+          cancellation_reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          organization_id: string
+          business_id: string
+          branch_id: string
+          room_type_id: string
+          room_type_name: string
+          check_in: string
+          check_out: string
+          guests: number
+          extra_beds?: number
+          guest_name: string
+          email: string
+          phone?: string | null
+          customer_note?: string | null
+          status?: string
+          hotel_stay_id?: string | null
+          idempotency_key: string
+          created_at?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          cancellation_reason?: string | null
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          business_id?: string
+          branch_id?: string
+          room_type_id?: string
+          room_type_name?: string
+          check_in?: string
+          check_out?: string
+          guests?: number
+          extra_beds?: number
+          guest_name?: string
+          email?: string
+          phone?: string | null
+          customer_note?: string | null
+          status?: string
+          hotel_stay_id?: string | null
+          idempotency_key?: string
+          created_at?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          cancellation_reason?: string | null
+        }
+        Relationships: []
+      }
       booking_cancellations: {
         Row: {
           id: string
@@ -1531,6 +1604,7 @@ export type Database = {
       }
       room_types: {
         Row: {
+          is_active: boolean
           extra_bed_allowed: boolean
           extra_bed_minor: number
           base_rate_minor: number
@@ -1544,6 +1618,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          is_active?: boolean
           extra_bed_allowed?: boolean
           extra_bed_minor?: number
           base_rate_minor: number
@@ -1556,6 +1631,7 @@ export type Database = {
           organization_id: string
         }
         Update: {
+          is_active?: boolean
           extra_bed_allowed?: boolean
           extra_bed_minor?: number
           base_rate_minor?: number
@@ -2091,6 +2167,33 @@ export type Database = {
         }
         Returns: Json
       }
+      public_request_hotel_stay: {
+        Args: {
+          p_room_type: string
+          p_check_in: string
+          p_check_out: string
+          p_guest_name: string
+          p_email: string
+          p_idempotency_key: string
+          p_phone?: string | null
+          p_guests?: number
+          p_extra_beds?: number
+          p_customer_note?: string | null
+        }
+        Returns: Json
+      }
+      hotel_request_available_rooms: {
+        Args: { p_request_id: string }
+        Returns: Json
+      }
+      hotel_allocate_booking_request: {
+        Args: { p_request_id: string; p_room_id: string }
+        Returns: string
+      }
+      hotel_cancel_booking_request: {
+        Args: { p_request_id: string; p_reason: string }
+        Returns: undefined
+      }
       public_book_with_note: {
         Args: {
           p_journey: string
@@ -2243,6 +2346,7 @@ export type Database = {
       hotel_folio_detail: { Args: { p_stay_id: string }; Returns: Json }
       hotel_list_chargeable_stays: { Args: { p_hotel_branch_id: string }; Returns: Json }
       hotel_mark_room_ready: { Args: { p_room_id: string }; Returns: undefined }
+      hotel_room_type_labels: { Args: { p_branch_id: string }; Returns: Json }
       hotel_room_allocation_board: {
         Args: { p_branch_id: string; p_on_date?: string }
         Returns: Json

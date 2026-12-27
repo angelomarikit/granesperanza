@@ -34,7 +34,7 @@ export const bookingJourneys: BookingJourney[] = [
   {
     id: 'hotel',
     title: 'Boutique Hotel',
-    description: 'Check availability and reserve your stay',
+    description: 'Choose a room type and request your stay',
     href: '/book/hotel',
     infoHref: experienceRoutes.hotel.path,
     Icon: Building2,

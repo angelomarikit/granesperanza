@@ -7,6 +7,7 @@ import { useActiveBranch } from '@/core/hooks/useActiveBranch'
 import { getSupabase } from '@/core/supabase/client'
 import { EmptyState, ErrorState, LoadingState } from '@/core/ui/PageStates'
 import { RoomBoardToolbar } from '@/domains/hotel/components/RoomBoardToolbar'
+import { HotelBookingRequests } from '@/domains/hotel/components/HotelBookingRequests'
 import { RoomManagementPanel } from '@/domains/hotel/components/RoomManagementPanel'
 import { RoomOperationsHeader } from '@/domains/hotel/components/RoomOperationsHeader'
 import { RoomTile } from '@/domains/hotel/components/RoomTile'
@@ -101,6 +102,8 @@ export function HotelRoomAllocationPage() {
       data-hotel-ops
       className="-m-[var(--content-padding)] min-h-full space-y-4 p-4 md:space-y-5 md:p-5 lg:p-6"
     >
+      <HotelBookingRequests branchId={branch.id} />
+
       {boardQuery.isLoading && !board ? <LoadingState /> : null}
       {boardQuery.data?.error ? <ErrorState message={boardQuery.data.error} /> : null}
 

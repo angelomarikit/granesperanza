@@ -31,7 +31,7 @@ export function HotelInventorySettings({ branchId }: { branchId: string }) {
   })
 
   const refresh = () => {
-    for (const key of ['hotel-inventory-settings', 'room-types', 'hotel-rooms', 'hotel-allocation']) {
+    for (const key of ['hotel-inventory-settings', 'room-types', 'hotel-rooms', 'hotel-allocation', 'hotel-room-type-labels']) {
       void queryClient.invalidateQueries({ queryKey: [key, branchId] })
     }
   }
@@ -56,7 +56,7 @@ export function HotelInventorySettings({ branchId }: { branchId: string }) {
     return <ErrorState message={query.error?.message ?? query.data?.error ?? 'Unable to load inventory.'} />
   }
 
-  const types = query.data?.data?.types ?? []
+  const types = (query.data?.data?.types ?? []).filter((t) => t.is_active)
   const rooms = query.data?.data?.rooms ?? []
   const selectedRoom = rooms.find((r) => r.id === roomId)
 

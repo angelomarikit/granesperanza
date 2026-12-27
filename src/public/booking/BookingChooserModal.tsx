@@ -22,8 +22,8 @@ const successCopy: Record<BookingJourney['id'], { title: string; body: string }>
     body: 'Our events team will review your date and guest count, then contact you with a quotation.',
   },
   hotel: {
-    title: 'Reservation submitted',
-    body: 'Your stay is held for the selected dates if rooms were still available when you submitted.',
+    title: 'Booking request received',
+    body: 'Our customer service team will contact you to confirm your stay and assign a room.',
   },
 }
 

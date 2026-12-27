@@ -9,26 +9,9 @@ export async function fetchRoomTypes(branchId: string) {
     .from('room_types')
     .select('id, name, base_rate_minor, max_guests')
     .eq('branch_id', branchId)
+    .eq('is_active', true)
 
   return { data: data ?? [], error: error?.message ?? null }
-}
-
-export async function createRoomType(
-  branch: BranchWithDivision,
-  input: { name: string; baseRateMinor: number; maxGuests: number },
-) {
-  const supabase = getSupabase()
-  if (!supabase) return { error: 'Supabase is not configured.' }
-
-  const { error } = await supabase.from('room_types').insert({
-    organization_id: branch.organization_id,
-    business_id: branch.business_id,
-    branch_id: branch.id,
-    name: input.name,
-    base_rate_minor: input.baseRateMinor,
-    max_guests: input.maxGuests,
-  })
-  return { error: error?.message ?? null }
 }
 
 export async function fetchHotelRooms(branchId: string) {
@@ -42,6 +25,14 @@ export async function fetchHotelRooms(branchId: string) {
     .order('room_number')
 
   return { data: data ?? [], error: error?.message ?? null }
+}
+
+export async function fetchHotelRoomTypeLabels(branchId: string): Promise<Record<string, string>> {
+  const supabase = getSupabase()
+  if (!supabase) throw new Error('Supabase is not configured.')
+  const { data, error } = await supabase.rpc('hotel_room_type_labels', { p_branch_id: branchId })
+  if (error) throw new Error(error.message)
+  return (data ?? {}) as Record<string, string>
 }
 
 export async function createHotelRoom(

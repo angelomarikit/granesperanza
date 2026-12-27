@@ -8,8 +8,8 @@ import { eachDateKeyUntil, manilaDateKey } from '@/core/calendar/utils'
 import {
   bookHotelStay,
   createHotelRoom,
-  createRoomType,
   fetchHotelRooms,
+  fetchHotelRoomTypeLabels,
   fetchHotelStays,
   fetchRoomTypes,
 } from '@/core/data/hotel'
@@ -22,12 +22,12 @@ import { EmptyState, ErrorState, LoadingState } from '@/core/ui/PageStates'
 import { Select } from '@/core/ui/Select'
 import { useToast } from '@/core/ui/Toast'
 import { HotelInventorySettings } from '@/domains/hotel/components/HotelInventorySettings'
+import { HotelBookingRequests } from '@/domains/hotel/components/HotelBookingRequests'
 import { currentMonthBounds, formatManilaDate } from '@/lib/dates'
 
 function overlapsVisible(dateKey: string, from: string, to: string) {
   return dateKey >= from && dateKey <= to
 }
-import { parseMajorToMinor } from '@/lib/money'
 
 export function HotelStaysPage() {
   const { branch, loading: branchLoading } = useActiveBranch()
@@ -36,8 +36,6 @@ export function HotelStaysPage() {
   const billingQuery = useBranchBookingBilling(branch?.id)
   const { push } = useToast()
 
-  const [typeName, setTypeName] = useState('')
-  const [baseRate, setBaseRate] = useState('')
   const [roomNumber, setRoomNumber] = useState('')
   const [roomTypeId, setRoomTypeId] = useState('')
   const [guestName, setGuestName] = useState('')
@@ -61,31 +59,16 @@ export function HotelStaysPage() {
     enabled: Boolean(branch?.id),
   })
 
+  const roomTypeLabelsQuery = useQuery({
+    queryKey: ['hotel-room-type-labels', branch?.id],
+    queryFn: () => fetchHotelRoomTypeLabels(branch!.id),
+    enabled: Boolean(branch?.id),
+  })
+
   const staysQuery = useQuery({
     queryKey: ['hotel-stays', branch?.id],
     queryFn: () => fetchHotelStays(branch!.id),
     enabled: Boolean(branch?.id),
-  })
-
-  const addTypeMutation = useMutation({
-    mutationFn: async () => {
-      if (!branch) throw new Error('No workspace')
-      const minor = parseMajorToMinor(baseRate)
-      if (!typeName || minor == null) throw new Error('Type name and rate required')
-      const { error } = await createRoomType(branch, {
-        name: typeName,
-        baseRateMinor: minor,
-        maxGuests: 2,
-      })
-      if (error) throw new Error(error)
-    },
-    onSuccess: () => {
-      push('Room type added', 'success')
-      void queryClient.invalidateQueries({ queryKey: ['room-types', branch?.id] })
-      void queryClient.invalidateQueries({ queryKey: ['hotel-inventory-settings', branch?.id] })
-      void queryClient.invalidateQueries({ queryKey: ['hotel-allocation', branch?.id] })
-    },
-    onError: (e: Error) => push(e.message, 'danger'),
   })
 
   const addRoomMutation = useMutation({
@@ -101,6 +84,7 @@ export function HotelStaysPage() {
     onSuccess: () => {
       push('Room added', 'success')
       void queryClient.invalidateQueries({ queryKey: ['hotel-rooms', branch?.id] })
+      void queryClient.invalidateQueries({ queryKey: ['hotel-room-type-labels', branch?.id] })
       void queryClient.invalidateQueries({ queryKey: ['hotel-inventory-settings', branch?.id] })
       void queryClient.invalidateQueries({ queryKey: ['hotel-allocation', branch?.id] })
     },
@@ -131,7 +115,8 @@ export function HotelStaysPage() {
   })
 
   const types = typesQuery.data?.data ?? []
-  const rooms = roomsQuery.data?.data ?? []
+  const roomTypeLabels = roomTypeLabelsQuery.data ?? {}
+  const rooms = useMemo(() => roomsQuery.data?.data ?? [], [roomsQuery.data])
   const stays = staysQuery.data?.data ?? []
   const selectedBookRoom = rooms.find((r) => r.id === bookRoomId)
   const selectedBookRoomBlocked = Boolean(
@@ -153,14 +138,19 @@ export function HotelStaysPage() {
           booking: { type: 'hotel', id: s.id },
           date: night,
           title: s.guest_name,
-          subtitle: `Stay · ${s.status.replace(/_/g, ' ')}`,
+          subtitle: (() => {
+            const room = rooms.find((r) => r.id === s.room_id)
+            return room
+              ? [`Room ${room.room_number}`, roomTypeLabelsQuery.data?.[room.id], s.status.replace(/_/g, ' ')].filter(Boolean).join(' · ')
+              : `Stay · ${s.status.replace(/_/g, ' ')}`
+          })(),
           color: s.status === 'checked_in' ? 'teal' : s.status === 'cancelled' ? 'coral' : 'blue',
           description: `Check-in ${s.check_in} · Check-out ${s.check_out}`,
         })
       }
     }
     return out
-  }, [stays, range.from, range.to])
+  }, [stays, rooms, roomTypeLabelsQuery.data, range.from, range.to])
 
   if (branchLoading) return <LoadingState />
   if (!branch || branch.division !== 'hotel') {
@@ -176,6 +166,8 @@ export function HotelStaysPage() {
         description="Confirmed stays cannot overlap on the same room (Postgres exclusion constraint)."
       />
 
+      <HotelBookingRequests branchId={branch.id} />
+
       <BillingCalendar
         events={calendarEvents}
         loading={staysQuery.isLoading}
@@ -183,13 +175,7 @@ export function HotelStaysPage() {
         initialFocusDate={manilaDateKey(new Date())}
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="space-y-3 rounded-xl border bg-white p-6">
-          <h2 className="text-sm font-semibold uppercase text-slate-600">Room type</h2>
-          <Input label="Name" name="typeName" value={typeName} onChange={(e) => setTypeName(e.target.value)} />
-          <Input label="Base rate PHP" name="baseRate" value={baseRate} onChange={(e) => setBaseRate(e.target.value)} />
-          <Button type="button" onClick={() => addTypeMutation.mutate()}>Add type</Button>
-        </section>
+      <div className="grid gap-6">
         <section className="space-y-3 rounded-xl border bg-white p-6">
           <h2 className="text-sm font-semibold uppercase text-slate-600">Physical room</h2>
           <Select
@@ -232,7 +218,7 @@ export function HotelStaysPage() {
                     : null
               return {
                 value: r.id,
-                label: suffix ? `${r.room_number} · ${suffix}` : r.room_number,
+                label: [r.room_number, roomTypeLabels[r.id], suffix].filter(Boolean).join(' · '),
                 disabled: blocked,
               }
             }),
@@ -241,6 +227,7 @@ export function HotelStaysPage() {
         <Input label="Guest name" name="guestName" value={guestName} onChange={(e) => setGuestName(e.target.value)} />
         <Input label="Check-in" name="checkIn" type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
         <Input label="Check-out" name="checkOut" type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
+        {roomTypeLabelsQuery.error ? <ErrorState message={roomTypeLabelsQuery.error.message} /> : null}
         {roomsQuery.data?.error ? <ErrorState message={roomsQuery.data.error} /> : null}
         {selectedBookRoomBlocked ? (
           <p role="alert" className="text-sm text-red-700">
@@ -265,6 +252,7 @@ export function HotelStaysPage() {
           <DataTableHead>
             <tr>
               <th className="px-4 py-3">Guest</th>
+              <th className="px-4 py-3">Room</th>
               <th className="px-4 py-3">Check-in</th>
               <th className="px-4 py-3">Check-out</th>
               <th className="px-4 py-3">Extra beds</th>
@@ -276,6 +264,14 @@ export function HotelStaysPage() {
             {stays.map((s) => (
               <tr key={s.id}>
                 <td className="px-4 py-3">{s.guest_name}</td>
+                <td className="px-4 py-3">
+                  {(() => {
+                    const room = rooms.find((r) => r.id === s.room_id)
+                    if (!room) return '—'
+                    const type = roomTypeLabels[room.id]
+                    return `Room ${room.room_number}${type ? ` · ${type}` : ''}`
+                  })()}
+                </td>
                 <td className="px-4 py-3">{formatManilaDate(s.check_in)}</td>
                 <td className="px-4 py-3">{formatManilaDate(s.check_out)}</td>
                 <td className="px-4 py-3">{s.extra_beds ?? 0}</td>

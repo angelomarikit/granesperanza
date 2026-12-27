@@ -12,6 +12,7 @@ import { fetchCustomers } from '@/core/data/customers'
 import { checkoutWithPayment, invalidateBilling } from '@/core/data/billing'
 import { PhotoPicker } from '@/domains/billing/PosPhotos'
 import { PosBookingsPanel } from '@/domains/billing/PosBookingsPanel'
+import { HotelBookingRequests } from '@/domains/hotel/components/HotelBookingRequests'
 import {
   attachCheckoutPhotos,
   CheckoutPhotoNotice,
@@ -434,6 +435,7 @@ export function HotelPosCheckout() {
         </section>
       </div>
 
+      <HotelBookingRequests branchId={branch.id} />
       <PosBookingsPanel branchId={branch.id} />
 
       <section className="hotel-ops-card space-y-3 p-4">

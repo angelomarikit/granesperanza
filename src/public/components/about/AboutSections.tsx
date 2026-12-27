@@ -104,6 +104,7 @@ const experiences = [
       'Conveniently located near Enchanted Kingdom, our hotel provides a welcoming place to unwind after a day of adventure or simply enjoy a relaxing staycation.',
     offerings: [
       'Boutique Accommodations',
+      'Queen Deluxe Room',
       'Suite Deluxe Room',
       'Comfortable Staycation Experiences',
       'Relaxation and Lounge Areas',

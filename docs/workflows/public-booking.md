@@ -8,7 +8,7 @@ Anonymous visitors complete three journeys on the public site. All writes go thr
 |-------|------|---------|
 | `/book/salon` | `public_list_services`, `public_book_salon_appointment` | `appointments` row (staff optional) + customer upsert |
 | `/book/reception` | `public_submit_reception_inquiry` | `event_inquiries` with status `inquiry` |
-| `/book/hotel` | `public_hotel_availability`, `public_book_hotel_stay` | `hotel_stays` + room pick (`FOR UPDATE SKIP LOCKED`) |
+| `/book/hotel` | `public_request_hotel_stay` | `hotel_booking_requests` with status `pending`; staff assign a room later |
 
 ## Safety
 
@@ -34,11 +34,16 @@ Anonymous visitors complete three journeys on the public site. All writes go thr
 
 ## Hotel room types
 
-When opened, both `/book/hotel` and the booking dialog immediately list the room types returned by `public_hotel_availability` as selectable options. Guests can choose a room type before or after entering dates; the selection is retained when dates change, and availability is checked for valid dates. If any of the four standard room types is missing from the database response, the form identifies the missing types. Queen, Deluxe and Queen Deluxe show 2 pax; Suite Deluxe shows 4 pax. Each of these four types describes one extra bed for one additional guest. Extra beds are informational on the public form and are charged at hotel check-in. Other room types retain their name, rate and availability.
+Both `/book/hotel` and the booking dialog immediately show two room types:
 
-Room types with no availability remain visible and cannot be selected. Queen Deluxe starts without dedicated rooms and becomes selectable when an assigned room is available for the chosen dates. The form checks availability again before submitting, and `public_book_hotel_stay` enforces availability in the database.
+- **Queen Deluxe:** 2 persons; can add 1 extra bed.
+- **Suite Deluxe:** 4 persons; can add 1 extra bed.
 
-The public availability response does not include occupancy or extra-bed settings. The public descriptions therefore use the default M30 occupancy and extra-bed policy. If those settings change, update the descriptions in `src/public/data/hotelRoomTypes.ts`.
+The form shows only the room type names and occupancy information, without prices or availability counts. Guests can submit a request for either type even when every room is booked. A request does not reserve a room. Retrying the same request with the same idempotency key returns the existing request.
+
+Authorized hotel staff see requests in Rooms & stays, Room allocation, Calendar, and POS. Staff with `module.calendar.manage` can assign an available room of the requested type, which creates a confirmed stay with the customer's note, or cancel the request with a reason. Staff with `module.pos.use` can also view requests for their branch.
+
+The previous `public_hotel_availability` and `public_book_hotel_stay` functions remain for previously loaded versions of the site. The current frontend does not call them.
 
 ## Frontend
 
@@ -46,4 +51,4 @@ The public availability response does not include occupancy or extra-bed setting
 - Pages: `src/public/pages/SalonBookingPage.tsx`, `ReceptionBookingPage.tsx`, `HotelBookingPage.tsx`
 ## Hotel room status
 
-Since M31, public hotel availability and booking exclude inactive rooms and rooms under maintenance or out of service. See [hotel room maintenance](hotel-room-maintenance.md).
+Since M31, assigning a room to a hotel request excludes inactive rooms and rooms under maintenance or out of service. See [hotel room maintenance](hotel-room-maintenance.md).

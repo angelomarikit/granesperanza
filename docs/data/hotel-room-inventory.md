@@ -1,4 +1,24 @@
-# Hotel room inventory (M30)
+# Hotel room inventory
+
+## Current inventory (M34)
+
+Migration `20251230020000_m34_hotel_two_room_types_requests.sql` establishes the current inventory:
+
+| Type | Occupancy | Rooms |
+| --- | --- | --- |
+| Queen Deluxe | 2 persons; can add 1 extra bed | 301–305, 401–408 |
+| Suite Deluxe | 4 persons; can add 1 extra bed | 409 |
+
+M34 converts both the original rooms 101–114 and the rooms created by M30, including when M30 skipped conversion because stays already existed. Original rooms 101–105 become 301–305, and 106–114 become 401–409. Room IDs, stays, and financial records are retained. Existing stays without a price snapshot receive one before conversion. Previous room types are deactivated and retained for history. Conflicting room numbers or unrecognized custom rooms stop the migration with an error.
+
+If an existing stay exceeds the new capacity, M34 retains the stay and records the number of stays to review in the `hotel.inventory.m34` audit entry. Staff should review those stays and reassign rooms where needed. Apply migrations in order through M34 before deploying the matching frontend.
+
+See [public booking](../workflows/public-booking.md) for the current customer request workflow.
+
+## Historical M30 inventory and migration
+
+The following sections describe the earlier M30 migration. M34 supersedes its four room types.
+
 
 Migration: `supabase/migrations/20251228000000_m30_hotel_rooms_floors_types.sql`.
 

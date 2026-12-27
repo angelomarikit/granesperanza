@@ -11,7 +11,7 @@ const faqs = [
   },
   {
     q: 'Can I book a hotel stay without calling?',
-    a: 'Yes. Choose Boutique Hotel in the booking flow to check availability and submit a reservation request. Payment terms and check-in details are shared once your stay is confirmed.',
+    a: 'Yes. Choose Boutique Hotel in the booking flow, select Queen Deluxe (2 persons) or Suite Deluxe (4 persons), and submit a reservation request. Each room type can add 1 extra bed. Payment terms and check-in details are shared once your stay is confirmed.',
   },
   {
     q: 'Do you offer one invoice for hotel, events, and spa?',
