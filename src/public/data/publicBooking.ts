@@ -125,8 +125,8 @@ export type HotelAvailabilityRow = {
 }
 
 export async function fetchHotelAvailability(
-  checkIn: string,
-  checkOut: string,
+  checkIn: string | null,
+  checkOut: string | null,
   branchCode = 'hotel_main',
 ) {
   const supabase = getSupabase()

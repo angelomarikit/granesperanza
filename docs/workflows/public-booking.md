@@ -34,7 +34,7 @@ Anonymous visitors complete three journeys on the public site. All writes go thr
 
 ## Hotel room types
 
-After the guest selects valid dates, both `/book/hotel` and the booking dialog list the room types returned by `public_hotel_availability`. Queen, Deluxe and Queen Deluxe show 2 pax; Suite Deluxe shows 4 pax. Each of these four types describes one extra bed for one additional guest. Extra beds are informational on the public form and are charged at hotel check-in. Other room types retain their name, rate and availability.
+When opened, both `/book/hotel` and the booking dialog immediately list the room types returned by `public_hotel_availability` as selectable options. Guests can choose a room type before or after entering dates; the selection is retained when dates change, and availability is checked for valid dates. If any of the four standard room types is missing from the database response, the form identifies the missing types. Queen, Deluxe and Queen Deluxe show 2 pax; Suite Deluxe shows 4 pax. Each of these four types describes one extra bed for one additional guest. Extra beds are informational on the public form and are charged at hotel check-in. Other room types retain their name, rate and availability.
 
 Room types with no availability remain visible and cannot be selected. Queen Deluxe starts without dedicated rooms and becomes selectable when an assigned room is available for the chosen dates. The form checks availability again before submitting, and `public_book_hotel_stay` enforces availability in the database.
 
