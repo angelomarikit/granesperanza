@@ -156,8 +156,11 @@ function DayListPanel({
                       <p className="mt-1 text-sm text-[#5f6368]">{ev.subtitle}</p>
                     ) : null}
                     {ev.financials ? (
-                      <span className="mt-1 block">
+                      <span className="mt-1 flex flex-wrap items-center gap-1">
                         <PaymentStatusBadge financials={ev.financials} />
+                        {ev.status === 'cancelled' ? (
+                          <span className="text-xs font-medium text-red-700">Cancelled</span>
+                        ) : null}
                       </span>
                     ) : null}
                     {ev.startAt ? (

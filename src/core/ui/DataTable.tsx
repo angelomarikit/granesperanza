@@ -8,7 +8,7 @@ export function DataTable({
   className?: string
 }) {
   return (
-    <div className={cn('overflow-x-auto rounded-xl border border-[var(--color-border)] bg-white', className)}>
+    <div className={cn('relative overflow-x-auto rounded-xl border border-[var(--color-border)] bg-white', className)}>
       <table className="min-w-full divide-y divide-[var(--color-border)] text-sm">
         {children}
       </table>

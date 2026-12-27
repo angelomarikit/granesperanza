@@ -85,16 +85,6 @@ export function ReceptionEventsPage() {
     onError: (e: Error) => push(e.message, 'danger'),
   })
 
-  if (branchLoading) return <LoadingState />
-  if (!branch || branch.division !== 'reception_events') {
-    return (
-      <EmptyState
-        title="Reception workspace required"
-        description="Switch to Reception Main for event inquiries."
-      />
-    )
-  }
-
   const rows = listQuery.data?.data ?? []
 
   const calendarEvents = useMemo((): CalendarEvent[] => {
@@ -115,6 +105,16 @@ export function ReceptionEventsPage() {
           : `Inquiry status: ${r.status.replace(/_/g, ' ')}`,
       }))
   }, [rows, range.from, range.to])
+
+  if (branchLoading) return <LoadingState />
+  if (!branch || branch.division !== 'reception_events') {
+    return (
+      <EmptyState
+        title="Reception workspace required"
+        description="Switch to Reception Main for event inquiries."
+      />
+    )
+  }
 
   return (
     <div className="space-y-8">
