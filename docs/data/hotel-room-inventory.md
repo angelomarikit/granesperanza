@@ -171,7 +171,7 @@ The current public availability function lists every room type, including inacti
 
 ## Assigning Queen Deluxe later
 
-After the owner confirms which rooms to use, open **Rooms & stays → Change a room's type**, select the room, choose **Queen Deluxe**, and save. This requires `module.catalog.manage`. Until then, Queen Deluxe has zero availability.
+After the owner confirms which rooms to use, open **Rooms & stays → Change a room's type**, select the room, choose **Queen Deluxe**, and save. This requires `module.catalog.manage`. Until then, the public booking form shows Queen Deluxe as unavailable. After assignment, guests can select it when a room is available for their dates.
 
 ## Recovery
 
