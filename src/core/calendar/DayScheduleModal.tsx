@@ -35,12 +35,13 @@ export function DayScheduleModal({
   statusUpdatePending,
 }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
-  const [detailId, setDetailId] = useState<string | null>(null)
+  const [detailId, setDetailId] = useState<string | null>(dateKey ? initialEventId ?? null : null)
+  const [previousSelection, setPreviousSelection] = useState({ dateKey, initialEventId })
 
-  useEffect(() => {
-    if (dateKey) setDetailId(initialEventId ?? null)
-    else setDetailId(null)
-  }, [dateKey, initialEventId])
+  if (previousSelection.dateKey !== dateKey || previousSelection.initialEventId !== initialEventId) {
+    setPreviousSelection({ dateKey, initialEventId })
+    setDetailId(dateKey ? initialEventId ?? null : null)
+  }
 
   useEffect(() => {
     const el = ref.current

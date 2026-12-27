@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/core/ui/Button'
 import { BookNowButton } from '@/public/booking/BookNowButton'
 import { cn } from '@/lib/utils'
+import { useReducedMotion } from '@/public/hooks/useReducedMotion'
 
 const VIDEO_SRC = '/brand/showcase.mp4'
 const POSTER_WEBP = '/brand/showcase-poster.webp'
@@ -21,15 +22,7 @@ export function EditorialVideoShowcase() {
   const [shouldLoad, setShouldLoad] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(true)
-  const [reduceMotion, setReduceMotion] = useState(false)
-
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReduceMotion(mq.matches)
-    const onChange = () => setReduceMotion(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
+  const reduceMotion = useReducedMotion()
 
   useEffect(() => {
     const node = sectionRef.current
@@ -55,7 +48,6 @@ export function EditorialVideoShowcase() {
 
     if (reduceMotion) {
       video.pause()
-      setPlaying(false)
       return
     }
 
@@ -64,7 +56,6 @@ export function EditorialVideoShowcase() {
       void video.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
     } else {
       video.pause()
-      setPlaying(false)
     }
   }, [visible, shouldLoad, reduceMotion])
 

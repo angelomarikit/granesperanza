@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { AddServiceForm } from '@/domains/catalog/AddServiceForm'
@@ -23,6 +23,7 @@ import { HotelPosCheckout } from '@/domains/pos/hotel/HotelPosCheckout'
 import { posProfileForDivision } from '@/domains/pos/pos-division-config'
 import { formatMinorUnits } from '@/lib/money'
 import { cn } from '@/lib/utils'
+import type { BusinessDivision } from '@/types/domain'
 
 type CartLine = CatalogItemRow & { quantity: number }
 
@@ -52,18 +53,28 @@ export function PosPage() {
   const isHotelWorkspace = branch?.division === 'hotel'
   const canChargeToRoom = Boolean(hotelBranchId)
 
-  useEffect(() => {
+  const [previousPaymentContext, setPreviousPaymentContext] = useState<{
+    division: BusinessDivision | undefined
+    canChargeToRoom: boolean
+    searchParams: typeof searchParams
+  } | null>(null)
+
+  if (
+    !previousPaymentContext ||
+    previousPaymentContext.division !== branch?.division ||
+    previousPaymentContext.canChargeToRoom !== canChargeToRoom ||
+    previousPaymentContext.searchParams !== searchParams
+  ) {
+    setPreviousPaymentContext({ division: branch?.division, canChargeToRoom, searchParams })
     const pre = searchParams.get('chargeStay')
     if (pre) {
       setPaymentMethod('room_charge')
       setChargeStayId(pre)
-      return
-    }
-    if (branch?.division) {
+    } else if (branch?.division) {
       const p = posProfileForDivision(branch.division)
       setPaymentMethod(p.defaultPayment === 'room_charge' && canChargeToRoom ? 'room_charge' : p.defaultPayment === 'room_charge' ? 'cash' : p.defaultPayment)
     }
-  }, [branch?.division, canChargeToRoom, searchParams])
+  }
 
   const salonPosEnabled = Boolean(branch?.id) && branch?.division !== 'hotel'
 
