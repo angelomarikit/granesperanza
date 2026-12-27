@@ -64,11 +64,17 @@ export function SalonAppointmentsPage() {
     [servicesQuery.data?.data],
   )
 
-  const staff = staffQuery.data?.data ?? []
-  const staffMap = new Map<string, string>(
-    staff.map((s) => [s.user_id, staffLabel(s)] as const),
+  const staffMap = useMemo(() => {
+    const staff = staffQuery.data?.data ?? []
+    return new Map<string, string>(
+      staff.map((s) => [s.user_id, staffLabel(s)] as const),
+    )
+  }, [staffQuery.data?.data])
+
+  const serviceMap = useMemo(
+    () => new Map(services.map((s) => [s.id, s.name])),
+    [services],
   )
-  const serviceMap = new Map(services.map((s) => [s.id, s.name]))
 
   const scheduleMutation = useMutation({
     mutationFn: async () => {
@@ -124,6 +130,15 @@ export function SalonAppointmentsPage() {
     onError: (e: Error) => push(e.message, 'danger'),
   })
 
+  const rows = apptQuery.data?.data ?? []
+
+  const calendarEvents = useMemo(
+    () => appointmentsToCalendarEvents(rows, serviceMap, staffMap),
+    [rows, serviceMap, staffMap],
+  )
+
+  const staff = staffQuery.data?.data ?? []
+
   if (branchLoading) return <LoadingState />
   if (!branch || branch.division !== 'salon_clinic') {
     return (
@@ -133,13 +148,6 @@ export function SalonAppointmentsPage() {
       />
     )
   }
-
-  const rows = apptQuery.data?.data ?? []
-
-  const calendarEvents = useMemo(
-    () => appointmentsToCalendarEvents(rows, serviceMap, staffMap),
-    [rows, serviceMap, staffMap],
-  )
 
   return (
     <div className="space-y-8">
