@@ -1,6 +1,6 @@
 # Hotel room inventory (M30)
 
-Migration: `supabase/migrations/20251223000000_m30_hotel_rooms_floors_types.sql`.
+Migration: `supabase/migrations/20251228000000_m30_hotel_rooms_floors_types.sql`.
 
 **The owner must approve M30 before it is applied to production.** Apply and verify it on a local or staging database first.
 
